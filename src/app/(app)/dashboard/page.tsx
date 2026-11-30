@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import {
   AlarmClock,
@@ -7,6 +8,8 @@ import {
   Inbox,
   Plus,
   Repeat,
+  Sparkles,
+  Ticket,
   UserRound,
 } from "lucide-react";
 import { isStaff, requireUser } from "@/lib/auth";
@@ -24,8 +27,7 @@ import {
   STATUS_LABELS,
 } from "@/lib/labels";
 import { Alert } from "@/components/ui/alert";
-import { LinkButton } from "@/components/ui/button";
-import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { LocalTime } from "@/components/ui/local-time";
 import { PriorityBadge } from "@/components/tickets/badges";
 import { StatTile } from "@/components/dashboard/stat-tile";
@@ -92,20 +94,58 @@ export default async function DashboardPage({
         </Alert>
       )}
 
-      <PageHeader
-        title={`Hello, ${firstName}`}
-        description={
-          staff
-            ? `${activeTotal} active ${activeTotal === 1 ? "ticket" : "tickets"} across the team.`
-            : `You have ${activeTotal} active ${activeTotal === 1 ? "ticket" : "tickets"}.`
-        }
-        actions={
-          <LinkButton href="/tickets/new">
-            <Plus className="size-4" aria-hidden="true" />
-            New ticket
-          </LinkButton>
-        }
-      />
+      {/* Welcome banner */}
+      <section className="bg-hero relative mb-6 overflow-hidden rounded-3xl px-6 py-7 text-white shadow-xl shadow-indigo-500/20 sm:px-8">
+        <div
+          aria-hidden="true"
+          className="absolute -top-24 -left-10 size-72 rounded-full bg-sky-400/30 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute -right-10 -bottom-28 size-72 rounded-full bg-fuchsia-500/30 blur-3xl"
+        />
+        <div className="relative flex flex-col items-center gap-6 md:flex-row md:justify-between">
+          <div className="max-w-xl">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold tracking-wide uppercase ring-1 ring-white/25">
+              <Sparkles className="size-3.5" aria-hidden="true" />
+              {staff ? "Team overview" : "My tickets"}
+            </p>
+            <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
+              Hello, {firstName} 👋
+            </h1>
+            <p className="mt-2 text-blue-100">
+              {staff
+                ? `${activeTotal} active ${activeTotal === 1 ? "ticket" : "tickets"} across the team. ${stats.overdue > 0 ? `${stats.overdue} need attention now.` : "Nothing is overdue."}`
+                : `You have ${activeTotal} active ${activeTotal === 1 ? "ticket" : "tickets"}.`}
+            </p>
+            <div className="mt-5 flex flex-wrap gap-3">
+              <Link
+                href="/tickets/new"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-blue-700 shadow-md hover:bg-blue-50"
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                New ticket
+              </Link>
+              <Link
+                href="/tickets"
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-white/15 px-4 text-sm font-semibold text-white ring-1 ring-white/30 hover:bg-white/25"
+              >
+                <Ticket className="size-4" aria-hidden="true" />
+                All tickets
+              </Link>
+            </div>
+          </div>
+          <Image
+            src="/illustrations/dashboard-hero.svg"
+            alt=""
+            width={360}
+            height={220}
+            priority
+            unoptimized
+            className="hidden w-full max-w-xs drop-shadow-xl sm:block lg:max-w-sm"
+          />
+        </div>
+      </section>
 
       {/* Headline numbers */}
       <section
@@ -152,7 +192,7 @@ export default async function DashboardPage({
             label="Unassigned"
             value={stats.unassigned}
             icon={Inbox}
-            tone="warning"
+            tone="violet"
             href="/tickets?assignee=unassigned"
             hint="Need an owner"
           />
@@ -161,7 +201,7 @@ export default async function DashboardPage({
             label="Recurring"
             value={stats.recurring_open}
             icon={Repeat}
-            tone="neutral"
+            tone="violet"
             href="/tickets?recurring=1"
             hint="Active recurring issues"
           />

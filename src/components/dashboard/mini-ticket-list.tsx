@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { PriorityBadge } from "@/components/tickets/badges";
 import { TargetIndicator } from "@/components/tickets/target-indicator";
@@ -16,7 +17,19 @@ export function MiniTicketList({
   empty: string;
 }) {
   if (tickets.length === 0)
-    return <p className="text-muted py-6 text-center text-sm">{empty}</p>;
+    return (
+      <div className="flex flex-col items-center py-4 text-center">
+        <Image
+          src="/illustrations/all-clear.svg"
+          alt=""
+          width={160}
+          height={110}
+          unoptimized
+          className="h-24 w-auto"
+        />
+        <p className="text-muted mt-2 text-sm">{empty}</p>
+      </div>
+    );
 
   return (
     <ul className="divide-line -mx-2 divide-y">

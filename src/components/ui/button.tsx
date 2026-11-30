@@ -9,10 +9,12 @@ const base =
   "inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-brand-600 text-white hover:bg-brand-700",
-  secondary: "border border-line bg-surface text-ink hover:bg-page",
+  primary:
+    "bg-gradient-to-r from-brand-600 to-indigo-600 text-white shadow-md shadow-blue-600/25 hover:from-brand-700 hover:to-indigo-700",
+  secondary:
+    "border border-line bg-surface text-ink shadow-sm hover:border-blue-200 hover:bg-brand-50",
   danger:
-    "bg-danger-600 text-white hover:bg-danger-700 focus-visible:outline-danger-600",
+    "bg-gradient-to-r from-danger-600 to-rose-500 text-white shadow-md shadow-red-600/25 hover:from-danger-700 hover:to-rose-600 focus-visible:outline-danger-600",
   ghost: "text-muted hover:bg-page hover:text-ink",
 };
 

@@ -30,6 +30,10 @@
   --color-line: #e2e8f0;
   --color-ink: #0f172a;
   --color-muted: #64748b;
+
+  /* Deep navy used by the sidebar and hero banners */
+  --color-navy-800: #172554;
+  --color-navy-900: #0b1640;
 }
 
 html {
@@ -37,6 +41,26 @@ html {
 }
 
 body {
-  background: var(--color-page);
+  background-color: var(--color-page);
+  /* Soft blue / pink glow behind every page */
+  background-image:
+    radial-gradient(60rem 30rem at 100% -10%, #dbeafe 0%, transparent 60%),
+    radial-gradient(40rem 24rem at -10% 110%, #fce7f3 0%, transparent 60%);
+  background-attachment: fixed;
   color: var(--color-ink);
+}
+
+/* Gradient used by the sidebar, mobile header and hero banners */
+@utility bg-hero {
+  background-image: linear-gradient(
+    135deg,
+    #1e3a8a 0%,
+    #2563eb 45%,
+    #4f46e5 75%,
+    #7c3aed 100%
+  );
+}
+
+@utility bg-sidebar {
+  background-image: linear-gradient(180deg, #0b1640 0%, #172554 55%, #1e1b4b 100%);
 }

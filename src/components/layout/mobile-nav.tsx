@@ -38,12 +38,12 @@ export function MobileNav({
 
   return (
     <>
-      <header className="border-line bg-surface sticky top-0 z-30 flex h-14 items-center justify-between border-b px-4 lg:hidden">
-        <Logo href="/dashboard" />
+      <header className="bg-hero sticky top-0 z-30 flex h-14 items-center justify-between px-4 shadow-md lg:hidden">
+        <Logo href="/dashboard" tone="light" />
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="text-ink hover:bg-page -mr-2 rounded-lg p-2"
+          className="-mr-2 rounded-lg p-2 text-white hover:bg-white/15"
           aria-expanded={open}
           aria-controls="mobile-drawer"
         >
@@ -64,13 +64,13 @@ export function MobileNav({
             onClick={() => setOpen(false)}
             aria-hidden="true"
           />
-          <div className="bg-surface absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-xl">
-            <div className="border-line flex h-14 items-center justify-between border-b px-4">
-              <Logo href="/dashboard" />
+          <div className="bg-sidebar absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col shadow-xl">
+            <div className="flex h-14 items-center justify-between border-b border-white/10 px-4">
+              <Logo href="/dashboard" tone="light" />
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="text-muted hover:bg-page hover:text-ink -mr-2 rounded-lg p-2"
+                className="-mr-2 rounded-lg p-2 text-blue-200 hover:bg-white/10 hover:text-white"
               >
                 <X className="size-5" aria-hidden="true" />
                 <span className="sr-only">Close menu</span>
@@ -82,7 +82,7 @@ export function MobileNav({
                 onNavigate={() => setOpen(false)}
               />
             </div>
-            <div className="border-line border-t p-3">{footer}</div>
+            <div className="border-t border-white/10 p-3">{footer}</div>
           </div>
         </div>
       )}

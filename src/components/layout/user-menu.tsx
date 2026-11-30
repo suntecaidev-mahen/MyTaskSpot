@@ -25,27 +25,27 @@ export function Avatar({
   return (
     <span
       aria-hidden="true"
-      className={`bg-brand-100 text-brand-700 inline-flex shrink-0 items-center justify-center rounded-full font-semibold ${className}`}
+      className={`inline-flex bg-gradient-to-br from-sky-400 to-indigo-600 text-white ring-2 ring-white/70 shrink-0 items-center justify-center rounded-full font-semibold ${className}`}
     >
       {initials(name)}
     </span>
   );
 }
 
-/** Signed-in user block shown at the bottom of the sidebar. */
+/** Signed-in user block shown at the bottom of the (dark) sidebar. */
 export function UserMenu({ user }: { user: CurrentUser }) {
   return (
     <div className="flex items-center gap-3">
       <Link
         href="/profile"
-        className="hover:bg-page flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 hover:bg-white/10"
       >
         <Avatar name={user.fullName} />
         <span className="min-w-0">
-          <span className="text-ink block truncate text-sm font-medium">
+          <span className="block truncate text-sm font-medium text-white">
             {user.fullName}
           </span>
-          <span className="text-muted block truncate text-xs">
+          <span className="block truncate text-xs text-blue-200/70">
             {ROLE_LABELS[user.role]}
           </span>
         </span>
@@ -54,7 +54,7 @@ export function UserMenu({ user }: { user: CurrentUser }) {
         <button
           type="submit"
           title="Sign out"
-          className="text-muted hover:bg-page hover:text-danger-600 rounded-lg p-2"
+          className="rounded-lg p-2 text-blue-200/70 hover:bg-white/10 hover:text-rose-300"
         >
           <LogOut className="size-4.5" aria-hidden="true" />
           <span className="sr-only">Sign out</span>

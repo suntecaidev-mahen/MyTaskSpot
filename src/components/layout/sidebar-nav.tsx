@@ -29,6 +29,19 @@ const ICONS: Record<NavIconName, LucideIcon> = {
   profile: UserRound,
 };
 
+/** Each menu item gets its own colour chip. */
+const CHIP: Record<NavIconName, string> = {
+  dashboard: "from-sky-400 to-blue-600",
+  tickets: "from-indigo-400 to-violet-600",
+  plus: "from-rose-400 to-red-600",
+  recurring: "from-fuchsia-400 to-purple-600",
+  report: "from-emerald-400 to-teal-600",
+  users: "from-cyan-400 to-sky-600",
+  settings: "from-amber-400 to-orange-600",
+  mail: "from-pink-400 to-rose-600",
+  profile: "from-slate-400 to-slate-600",
+};
+
 function isActive(pathname: string, href: string) {
   if (href === "/tickets") {
     // "Tickets" is active on list + detail pages, but not on "New ticket".
@@ -54,7 +67,7 @@ export function SidebarNav({
       {sections.map((section, i) => (
         <div key={section.title ?? i}>
           {section.title && (
-            <p className="text-muted mb-2 px-3 text-xs font-semibold tracking-wide uppercase">
+            <p className="mb-2 px-3 text-xs font-semibold tracking-wide text-blue-200/60 uppercase">
               {section.title}
             </p>
           )}
@@ -69,13 +82,20 @@ export function SidebarNav({
                     onClick={onNavigate}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+                      "flex items-center gap-3 rounded-xl px-2.5 py-2 text-sm font-medium transition-colors",
                       active
-                        ? "bg-brand-50 text-brand-700"
-                        : "text-muted hover:bg-page hover:text-ink",
+                        ? "bg-white/15 text-white shadow-inner ring-1 ring-white/20"
+                        : "text-blue-100/80 hover:bg-white/10 hover:text-white",
                     )}
                   >
-                    <Icon className="size-4.5 shrink-0" aria-hidden="true" />
+                    <span
+                      className={cn(
+                        "flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br text-white shadow-sm",
+                        CHIP[item.icon],
+                      )}
+                    >
+                      <Icon className="size-4.5" aria-hidden="true" />
+                    </span>
                     {item.label}
                   </Link>
                 </li>

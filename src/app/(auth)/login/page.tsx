@@ -19,8 +19,8 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
 
   return (
     <>
-      <h1 className="text-ink text-xl font-semibold">Sign in</h1>
-      <p className="text-muted mt-1 text-sm">Welcome back to MyTaskSpot.</p>
+      <h1 className="text-ink text-2xl font-bold">Welcome back 👋</h1>
+      <p className="text-muted mt-1 text-sm">Sign in to MyTaskSpot.</p>
       {error && (
         <Alert tone="error" className="mt-4">
           {error}

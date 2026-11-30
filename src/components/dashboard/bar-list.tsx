@@ -38,7 +38,7 @@ export function BarList({
             >
               <span className="text-ink truncate text-sm">{item.label}</span>
               <span
-                className="bg-page h-2.5 overflow-hidden rounded-full"
+                className="h-3 overflow-hidden rounded-full bg-slate-100"
                 aria-hidden="true"
               >
                 {item.value > 0 && (

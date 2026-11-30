@@ -14,14 +14,23 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="flex min-h-full flex-1">
-      <aside className="border-line bg-surface sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r lg:flex">
-        <div className="flex h-16 items-center px-6">
-          <Logo href="/dashboard" />
+      <aside className="bg-sidebar sticky top-0 hidden h-screen w-64 shrink-0 flex-col overflow-hidden shadow-xl lg:flex">
+        {/* decorative glows */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-16 -right-20 size-56 rounded-full bg-blue-500/25 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-20 -left-16 size-56 rounded-full bg-fuchsia-500/20 blur-3xl"
+        />
+        <div className="relative flex h-16 items-center px-5">
+          <Logo href="/dashboard" tone="light" />
         </div>
-        <div className="flex-1 overflow-y-auto px-3 py-4">
+        <div className="relative flex-1 overflow-y-auto px-3 py-4">
           <SidebarNav sections={sections} />
         </div>
-        <div className="border-line border-t p-3">{userMenu}</div>
+        <div className="relative border-t border-white/10 p-3">{userMenu}</div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
