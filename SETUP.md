@@ -61,15 +61,16 @@ The database is created by six files in the [`supabase/migrations`](./supabase/m
 **How to run a file:**
 open the file in VS Code → select all (**Ctrl+A**) → copy (**Ctrl+C**) → in Supabase open **SQL Editor** (left menu) → **New query** → paste (**Ctrl+V**) → click **Run**. You should see _“Success. No rows returned”_.
 
-| Order | File                         | What it does                                                                                    |
-| ----- | ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| 1     | `001_schema.sql`             | Tables, ticket numbers (MTS-0001…), default target times (P0 4h, P1 24h, P2 72h)                |
-| 2     | `002_functions_triggers.sql` | Business rules: target times, On Hold pause, round-robin, history, email queue, recurring tasks |
-| 3     | `003_rls_policies.sql`       | Security: who can see and change what                                                           |
-| 4     | `004_storage.sql`            | Private storage for email attachments                                                           |
-| 5     | `005_cron_jobs.sql`          | Scheduled jobs. **Do the preparation below first.**                                             |
-| 6     | `006_seed.sql`               | _Optional_ sample tickets. Run **after step 5** of this guide (needs an Admin).                 |
+| Order | File                         | What it does                                                                                                                            |
+| ----- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | `001_schema.sql`             | Tables, ticket numbers (MTS-0001…), default target times (P0 4h, P1 24h, P2 72h)                                                        |
+| 2     | `002_functions_triggers.sql` | Business rules: target times, On Hold pause, round-robin, history, email queue, recurring tasks                                         |
+| 3     | `003_rls_policies.sql`       | Security: who can see and change what                                                                                                   |
+| 4     | `004_storage.sql`            | Private storage for email attachments                                                                                                   |
+| 5     | `005_cron_jobs.sql`          | Scheduled jobs. **Do the preparation below first.**                                                                                     |
+| 6     | `006_seed.sql`               | _Optional_ sample tickets. Run **after step 5** of this guide (needs an Admin).                                                         |
 | 7     | `007_grants.sql`             | Table permissions. Already included in 003. Run it only if you set up before 1 Dec 2026, or if you see _“permission denied for table”_. |
+| 8     | `008_issue_type.sql`         | “Issue type: First time / Recurring” on tickets. Already included in 002. Run it only if you set up before 1 Dec 2026.                  |
 
 ### Before running `005_cron_jobs.sql`
 

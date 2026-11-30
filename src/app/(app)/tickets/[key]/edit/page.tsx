@@ -76,6 +76,7 @@ export default async function EditTicketPage({
               status: ticket.status,
               assignee_id: ticket.assignee_id,
               series_id: ticket.series_id,
+              is_recurring: ticket.is_recurring,
               target_overridden: ticket.target_overridden,
               target_at: ticket.target_at,
             }}

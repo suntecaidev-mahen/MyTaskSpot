@@ -451,7 +451,8 @@ begin
       new.target_at         := null;
       new.series_id         := null;
       new.template_id       := null;
-      new.is_recurring      := false;
+      -- Requesters may flag "Issue type: Recurring"; staff link the series later.
+      new.is_recurring      := coalesce(new.is_recurring, false);
     elsif new.reporter_id is null and new.contact_id is null then
       new.reporter_id := v_uid;
     end if;

@@ -25,6 +25,7 @@ export type TicketFormValues = {
   status: TicketStatus;
   assignee_id: string | null;
   series_id: string | null;
+  is_recurring: boolean;
   target_overridden: boolean;
   target_at: string | null;
 };
@@ -69,7 +70,12 @@ export function TicketForm({
     toLocalInput(defaults?.target_at),
   );
   const targetIso = localTarget ? new Date(localTarget).toISOString() : "";
+  const [issueType, setIssueType] = useState<"first_time" | "recurring">(
+    defaults?.series_id || defaults?.is_recurring ? "recurring" : "first_time",
+  );
   const fe = state.fieldErrors ?? {};
+  // Requesters choose the issue type only when raising a ticket.
+  const showIssueType = isStaff || mode === "create";
 
   return (
     <form action={formAction} className="space-y-6" noValidate>
@@ -101,6 +107,79 @@ export function TicketForm({
           defaultValue={defaults?.description}
         />
       </Field>
+
+      {showIssueType && (
+        <fieldset>
+          <legend className="text-ink mb-1.5 block text-sm font-medium">
+            Issue type
+          </legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {(
+              [
+                ["first_time", "First time", "This hasn't happened before."],
+                [
+                  "recurring",
+                  "Recurring",
+                  "This has happened before / keeps happening.",
+                ],
+              ] as const
+            ).map(([value, label, hint]) => (
+              <label
+                key={value}
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors",
+                  issueType === value
+                    ? "border-brand-600 bg-brand-50 ring-brand-600 ring-1"
+                    : "border-line hover:bg-page",
+                )}
+              >
+                <input
+                  type="radio"
+                  name="issue_type"
+                  value={value}
+                  checked={issueType === value}
+                  onChange={() => setIssueType(value)}
+                  className="accent-brand-600 mt-0.5"
+                />
+                <span>
+                  <span className="font-semibold">{label}</span>
+                  <span className="text-muted block text-xs">{hint}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+
+          {issueType === "recurring" && isStaff && (
+            <Field
+              label="Which recurring issue?"
+              htmlFor="series_choice"
+              error={fe.series_choice}
+              hint="Linking counts this ticket as another occurrence of that issue."
+              className="mt-3"
+            >
+              <Select
+                id="series_choice"
+                name="series_choice"
+                defaultValue={defaults?.series_id ?? "new"}
+              >
+                <option value="new">
+                  ➕ New recurring issue (named after this ticket)
+                </option>
+                {series.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.title} ({s.occurrence_count} so far)
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          )}
+          {issueType === "recurring" && !isStaff && (
+            <p className="text-muted mt-2 text-xs">
+              Thanks — our team will link it to the earlier occurrences.
+            </p>
+          )}
+        </fieldset>
+      )}
 
       {/* Priority - requesters can choose it only when creating */}
       {(isStaff || mode === "create") && (
@@ -182,26 +261,6 @@ export function TicketForm({
               </Select>
             </Field>
           </div>
-
-          <Field
-            label="Recurring issue"
-            htmlFor="series_id"
-            error={fe.series_id}
-            hint="Link this ticket to an issue that keeps happening. Manage issues under Recurring."
-          >
-            <Select
-              id="series_id"
-              name="series_id"
-              defaultValue={defaults?.series_id ?? ""}
-            >
-              <option value="">Not recurring</option>
-              {series.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title} ({s.occurrence_count} so far)
-                </option>
-              ))}
-            </Select>
-          </Field>
 
           <fieldset>
             <legend className="text-ink mb-1.5 block text-sm font-medium">

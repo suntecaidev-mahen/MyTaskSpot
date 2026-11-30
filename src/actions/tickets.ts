@@ -26,15 +26,51 @@ const baseSchema = z.object({
     .max(200, "Keep the title under 200 characters."),
   description: z.string().max(50000, "Description is too long.").default(""),
   priority,
+  /** "first_time" (default) or "recurring" */
+  issue_type: z.enum(["first_time", "recurring"]).default("first_time"),
 });
 
 const staffSchema = baseSchema.extend({
   status: status.default("open"),
   assignee_id: optionalId,
-  series_id: optionalId,
+  /** When recurring: an existing issue_series id, or "new" to create one. */
+  series_choice: z.union([z.literal("new"), z.guid()]).default("new"),
   target_mode: z.enum(["default", "custom"]).default("default"),
   target_at: z.string().optional(),
 });
+
+type StaffValues = z.infer<typeof staffSchema>;
+type Supabase = Awaited<ReturnType<typeof createClient>>;
+
+/**
+ * Turn the Issue type selection into series_id / is_recurring.
+ * "Recurring" + "new" creates a recurring issue named after the ticket.
+ */
+async function resolveIssueType(
+  supabase: Supabase,
+  v: StaffValues,
+  userId: string,
+): Promise<
+  { series_id: string | null; is_recurring: boolean } | { error: string }
+> {
+  if (v.issue_type === "first_time") {
+    return { series_id: null, is_recurring: false };
+  }
+  if (v.series_choice !== "new") {
+    return { series_id: v.series_choice, is_recurring: true };
+  }
+  const { data, error } = await supabase
+    .from("issue_series")
+    .insert({
+      title: v.title,
+      default_priority: v.priority,
+      created_by: userId,
+    })
+    .select("id")
+    .single();
+  if (error || !data) return { error: friendlyError(error) };
+  return { series_id: data.id, is_recurring: true };
+}
 
 function readForm(formData: FormData) {
   const get = (k: string) => {
@@ -47,7 +83,8 @@ function readForm(formData: FormData) {
     priority: get("priority"),
     status: get("status") || undefined,
     assignee_id: get("assignee_id"),
-    series_id: get("series_id"),
+    issue_type: get("issue_type") || undefined,
+    series_choice: get("series_choice") || undefined,
     target_mode: get("target_mode") || undefined,
     target_at: get("target_at"),
   };
@@ -72,34 +109,44 @@ export async function createTicket(
   const staff = isStaff(user.role);
   const raw = readForm(formData);
 
+  const supabase = await createClient();
   let insert: TicketInsert;
   if (staff) {
     const parsed = staffSchema.safeParse(raw);
     if (!parsed.success)
       return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
     const v = parsed.data;
+    let target: string | undefined;
+    if (v.target_mode === "custom") {
+      const t = parseCustomTarget(v.target_at);
+      if (t.error) return { fieldErrors: { target_at: [t.error] } };
+      target = t.iso;
+    }
+    const issue = await resolveIssueType(supabase, v, user.id);
+    if ("error" in issue) return { error: issue.error };
     insert = {
       title: v.title,
       description: v.description,
       priority: v.priority,
       status: v.status,
       assignee_id: v.assignee_id,
-      series_id: v.series_id,
+      ...issue,
       reporter_id: user.id,
+      ...(target ? { target_at: target } : {}),
     };
-    if (v.target_mode === "custom") {
-      const t = parseCustomTarget(v.target_at);
-      if (t.error) return { fieldErrors: { target_at: [t.error] } };
-      insert.target_at = t.iso;
-    }
   } else {
     const parsed = baseSchema.safeParse(raw);
     if (!parsed.success)
       return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
-    insert = { ...parsed.data, reporter_id: user.id };
+    const { issue_type, ...rest } = parsed.data;
+    // Requesters can flag "recurring"; staff link it to the right issue later.
+    insert = {
+      ...rest,
+      is_recurring: issue_type === "recurring",
+      reporter_id: user.id,
+    };
   }
 
-  const supabase = await createClient();
   const { data, error } = await supabase
     .from("tickets")
     .insert(insert)
@@ -135,13 +182,15 @@ export async function updateTicket(
     if (!parsed.success)
       return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
     const v = parsed.data;
+    const issue = await resolveIssueType(supabase, v, user.id);
+    if ("error" in issue) return { error: issue.error };
     update = {
       title: v.title,
       description: v.description,
       priority: v.priority,
       status: v.status,
       assignee_id: v.assignee_id,
-      series_id: v.series_id,
+      ...issue,
     };
     if (v.target_mode === "custom") {
       const t = parseCustomTarget(v.target_at);
