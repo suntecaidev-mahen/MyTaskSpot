@@ -63,4 +63,5 @@ export const SOURCE_LABELS: Record<TicketSource, string> = {
   web: "Web",
   email: "Email",
   recurring: "Scheduled",
+  chat: "Live chat",
 };

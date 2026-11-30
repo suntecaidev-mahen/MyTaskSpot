@@ -21,7 +21,7 @@ export type MilestoneState =
   "met" | "met_late" | "paused" | "overdue" | "pending";
 export type TicketStatus =
   "open" | "in_progress" | "on_hold" | "resolved" | "closed";
-export type TicketSource = "web" | "email" | "recurring";
+export type TicketSource = "web" | "email" | "recurring" | "chat";
 export type RecurrenceFrequency = "daily" | "weekly" | "monthly";
 export type CommentVisibility = "public" | "internal";
 export type EmailStatus =
@@ -95,8 +95,28 @@ export type ContactRow = {
   email: string;
   name: string | null;
   is_blocked: boolean;
+  /** Member loyalty card number (live chat, 012) */
+  loyalty_card: string | null;
   created_at: string;
   updated_at: string;
+};
+
+export type ChatSessionRow = {
+  id: string;
+  ticket_id: string;
+  contact_id: string | null;
+  token_hash: string;
+  member_name: string;
+  member_email: string;
+  loyalty_card: string;
+  ip_hash: string | null;
+  status: "open" | "ended";
+  member_last_seen_at: string;
+  member_last_message_at: string;
+  staff_last_message_at: string | null;
+  staff_last_read_at: string | null;
+  created_at: string;
+  ended_at: string | null;
 };
 
 export type IssueSeriesRow = {
@@ -352,6 +372,16 @@ export type Database = {
         Partial<Pick<CommentRow, "body" | "visibility">>
       >;
       ticket_activity: Table<ActivityRow, never, never>;
+      chat_sessions: Table<
+        ChatSessionRow,
+        never,
+        Partial<
+          Pick<
+            ChatSessionRow,
+            "staff_last_read_at" | "status" | "member_last_seen_at"
+          >
+        >
+      >;
       ticket_attachments: Table<
         AttachmentRow,
         Partial<AttachmentRow> & {
@@ -383,6 +413,17 @@ export type Database = {
       get_my_role: { Args: Record<string, never>; Returns: UserRole | null };
       get_due_soon_ratio: { Args: Record<string, never>; Returns: number };
       sla_tz: { Args: Record<string, never>; Returns: string };
+      start_chat_ticket: {
+        Args: {
+          p_name: string;
+          p_email: string;
+          p_card: string;
+          p_description: string;
+          p_token_hash: string;
+          p_ip_hash?: string | null;
+        };
+        Returns: { session_id: string; ticket_id: string; ticket_key: string }[];
+      };
       escalate_ticket: {
         Args: {
           p_ticket_id: string;

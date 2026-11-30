@@ -221,7 +221,7 @@ export function renderEmail(input: TemplateInput): RenderedEmail {
       subject = `New ticket ${tag} ${t.title}`;
       heading = `New ${t.priority} ticket: ${t.title}`;
       paragraphs = [
-        `${requesterOf(t)} raised a new ticket${t.source === "email" ? " by email" : t.source === "recurring" ? " (scheduled task)" : ""}.`,
+        `${requesterOf(t)} raised a new ticket${t.source === "email" ? " by email" : t.source === "recurring" ? " (scheduled task)" : t.source === "chat" ? " in live chat" : ""}.`,
       ];
       quote = t.description ? excerpt(t.description) : undefined;
       details = staffDetails;

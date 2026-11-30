@@ -20,6 +20,7 @@ Expect about **1–2 hours** the first time, most of it waiting for DNS (domain)
 8. [Email setup (Resend): notifications and email-to-ticket](#8-email-setup-resend)
 9. [Deploy to Vercel](#9-deploy-to-vercel)
 10. [Troubleshooting](#10-troubleshooting)
+11. [Live chat for members](#11-live-chat-for-members)
 
 ---
 
@@ -74,8 +75,9 @@ open the file in VS Code → select all (**Ctrl+A**) → copy (**Ctrl+C**) → i
 | 9     | `009_priority_p3.sql`        | Adds the 4th priority level. **Run on its own**, before 010.                                                                            |
 | 10    | `010_sla_watchers.sql`       | SLA: P0 Critical · P1 Urgent · P2 Medium · P3 Low, response / initial / final deadlines, support hours, holidays; CC watchers.          |
 | 11    | `011_support_levels.sql`     | Support levels: L1 Customer Service → L2 Digital & Application → L3 Backend Development, escalation with handover note, Support board. |
+| 12    | `012_live_chat.sql`          | Live chat for members: chat creates a ticket (name, loyalty card, email), screenshots/videos up to 20 MB, Live chats inbox.             |
 
-> **All files are required** (except 006). Run 001 → 011 in order; 007 and 008 are harmless to run even on a new setup.
+> **All files are required** (except 006). Run 001 → 012 in order; 007 and 008 are harmless to run even on a new setup.
 
 ### Before running `005_cron_jobs.sql`
 
@@ -375,3 +377,32 @@ The webhook needs a public URL, so do this **after deploying** (step 9), or use 
 - **Vercel:** your project → _Logs_.
 - **Resend:** _Emails_ (sent), _Receiving_, _Webhooks_ (delivery attempts).
 - **The app:** **Email log** (Admins).
+
+---
+
+## 11. Live chat for members
+
+Members (customers) can chat with Customer Service **without an account**.
+
+**How it works**
+
+1. The member opens the chat and enters **name, loyalty card number, email** and the issue. They can attach **screenshots or videos (max 20 MB each)**.
+2. A ticket is created straight away (source **Live chat**, level **L1**) and given to a Customer Service user (round-robin). The member gets an acknowledgement email with the ticket number.
+3. CS see it in **Live chats** in the menu (a red number shows new messages) and reply there, or on the ticket page. Replies appear in the member's chat within a few seconds.
+4. If the member has left the chat, they get the reply **by email** instead. CS get at most one "member replied" email per chat every 15 minutes.
+5. Use **Internal note** for staff-only messages. The member never sees these.
+
+**Requirements:** `012_live_chat.sql` has been run (section 3).
+
+**Share the chat**
+
+- Direct link: `https://YOUR-APP-ADDRESS/chat` (for example in an SMS, an email footer or a QR code).
+- Chat bubble on your website: paste this line just before `</body>` on any page:
+
+  ```html
+  <script src="https://YOUR-APP-ADDRESS/chat-widget.js" async></script>
+  ```
+
+  Replace `YOUR-APP-ADDRESS` with your MyTaskSpot address (the same value as `NEXT_PUBLIC_APP_URL`).
+
+**Spam protection (built in):** at most 5 chats per email address and 15 per network per hour, 30 messages per 5 minutes, 40 files per chat, and only image/video files. Blocked contacts can't start chats.

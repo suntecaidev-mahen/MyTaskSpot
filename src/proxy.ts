@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
 /** Pages reachable without signing in. */
-const PUBLIC_PATHS = ["/login", "/forgot-password", "/auth"];
+const PUBLIC_PATHS = ["/login", "/forgot-password", "/auth", "/chat"];
 /** Pages that signed-in users should be bounced away from. */
 const GUEST_ONLY_PATHS = ["/login", "/forgot-password"];
 
@@ -75,6 +75,6 @@ export const config = {
   matcher: [
     // All pages except Next internals, static files and API routes
     // (API routes authenticate themselves: webhooks / cron secrets).
-    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|js)$).*)",
   ],
 };

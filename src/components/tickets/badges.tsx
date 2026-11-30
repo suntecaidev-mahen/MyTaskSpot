@@ -1,6 +1,13 @@
-import { Repeat, Mail, CalendarClock, Layers } from "lucide-react";
+import {
+  Repeat,
+  Mail,
+  CalendarClock,
+  Layers,
+  MessageCircle,
+} from "lucide-react";
 import {
   PRIORITY_LABELS,
+  SOURCE_LABELS,
   STATUS_LABELS,
   SUPPORT_TEAMS,
   levelLabel,
@@ -144,7 +151,12 @@ export function SourceBadge({
   className?: string;
 }) {
   if (source === "web") return null;
-  const Icon = source === "email" ? Mail : CalendarClock;
+  const Icon =
+    source === "email"
+      ? Mail
+      : source === "chat"
+        ? MessageCircle
+        : CalendarClock;
   return (
     <span
       className={cn(
@@ -154,7 +166,7 @@ export function SourceBadge({
       )}
     >
       <Icon className="size-3" aria-hidden="true" />
-      {source === "email" ? "Email" : "Scheduled"}
+      {SOURCE_LABELS[source]}
     </span>
   );
 }

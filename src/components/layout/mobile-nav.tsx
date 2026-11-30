@@ -11,9 +11,11 @@ import type { NavSection } from "./nav-items";
 export function MobileNav({
   sections,
   footer,
+  badges,
 }: {
   sections: NavSection[];
   footer: ReactNode;
+  badges?: Record<string, number>;
 }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
@@ -79,6 +81,7 @@ export function MobileNav({
             <div className="flex-1 overflow-y-auto p-4">
               <SidebarNav
                 sections={sections}
+                badges={badges}
                 onNavigate={() => setOpen(false)}
               />
             </div>

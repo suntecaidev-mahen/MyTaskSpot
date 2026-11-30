@@ -38,6 +38,7 @@ export async function addComment(
   if (error) return { error: friendlyError(error) };
 
   revalidatePath("/tickets", "layout");
+  revalidatePath("/chats");
   return {
     success:
       visibility === "internal" ? "Internal note added." : "Reply posted.",

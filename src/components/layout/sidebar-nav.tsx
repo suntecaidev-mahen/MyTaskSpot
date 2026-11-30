@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Columns3,
+  MessagesSquare,
   Ticket,
   Plus,
   Repeat,
@@ -21,6 +22,7 @@ import type { NavIconName, NavSection } from "./nav-items";
 const ICONS: Record<NavIconName, LucideIcon> = {
   dashboard: LayoutDashboard,
   board: Columns3,
+  chat: MessagesSquare,
   tickets: Ticket,
   plus: Plus,
   recurring: Repeat,
@@ -35,6 +37,7 @@ const ICONS: Record<NavIconName, LucideIcon> = {
 const CHIP: Record<NavIconName, string> = {
   dashboard: "from-sky-400 to-blue-600",
   board: "from-teal-400 to-cyan-600",
+  chat: "from-lime-400 to-emerald-600",
   tickets: "from-indigo-400 to-violet-600",
   plus: "from-rose-400 to-red-600",
   recurring: "from-fuchsia-400 to-purple-600",
@@ -59,9 +62,12 @@ function isActive(pathname: string, href: string) {
 export function SidebarNav({
   sections,
   onNavigate,
+  badges = {},
 }: {
   sections: NavSection[];
   onNavigate?: () => void;
+  /** href -> count shown as a red bubble (e.g. unread chats) */
+  badges?: Record<string, number>;
 }) {
   const pathname = usePathname();
 
@@ -100,6 +106,14 @@ export function SidebarNav({
                       <Icon className="size-4.5" aria-hidden="true" />
                     </span>
                     {item.label}
+                    {(badges[item.href] ?? 0) > 0 && (
+                      <span
+                        className="ml-auto min-w-6 rounded-full bg-rose-500 px-1.5 py-0.5 text-center text-xs font-bold text-white shadow"
+                        aria-label={`${badges[item.href]} new`}
+                      >
+                        {badges[item.href]}
+                      </span>
+                    )}
                   </Link>
                 </li>
               );

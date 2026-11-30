@@ -203,6 +203,27 @@ export async function dispatchPendingEmails(): Promise<DispatchResult> {
     if (c) resolutionNotes.set(tid, { body: c.body, authorName: "" });
   }
 
+  // Live chat (012): who is currently in a chat window
+  const chatSeen = new Map<string, number>();
+  if (ticketIds.length) {
+    const { data: chats } = await db
+      .from("chat_sessions")
+      .select("ticket_id, member_last_seen_at, status")
+      .in("ticket_id", ticketIds);
+    for (const c of chats ?? [])
+      if (c.status === "open")
+        chatSeen.set(c.ticket_id, Date.parse(c.member_last_seen_at));
+  }
+  const notifiedChat = new Set<string>();
+
+  const cancel = async (id: string, reason: string) => {
+    await db
+      .from("email_outbox")
+      .update({ status: "cancelled", last_error: reason })
+      .eq("id", id);
+    result.skipped++;
+  };
+
   const resend = getResend();
 
   // 4) Send one by one (Resend default limit: 10 requests/second per team).
@@ -223,6 +244,34 @@ export async function dispatchPendingEmails(): Promise<DispatchResult> {
     const contact = row.recipient_contact_id
       ? contactMap.get(row.recipient_contact_id)
       : undefined;
+    // Live chat: no email copy while the member is in the chat window
+    if (
+      ticket.source === "chat" &&
+      row.event === "public_reply" &&
+      contact &&
+      Date.now() - (chatSeen.get(ticket.id) ?? 0) < 60_000
+    ) {
+      await cancel(row.id, "Member saw the reply in the live chat.");
+      continue;
+    }
+    // Live chat: tell staff about new chat messages at most every 15 minutes
+    if (ticket.source === "chat" && row.event === "client_reply") {
+      const k = `${ticket.id}:${row.recipient_email}`;
+      const { count } = await db
+        .from("email_outbox")
+        .select("id", { count: "exact", head: true })
+        .eq("ticket_id", ticket.id)
+        .eq("event", "client_reply")
+        .eq("recipient_email", row.recipient_email)
+        .eq("status", "sent")
+        .gt("sent_at", new Date(Date.now() - 15 * 60_000).toISOString());
+      if (notifiedChat.has(k) || (count ?? 0) > 0) {
+        await cancel(row.id, "Already told about this chat in the last 15 minutes.");
+        continue;
+      }
+      notifiedChat.add(k);
+    }
+
     const payload = (row.payload ?? {}) as {
       comment_id?: string;
       old_status?: string;
