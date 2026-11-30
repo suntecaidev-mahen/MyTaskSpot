@@ -29,6 +29,11 @@ import {
   StatusBadge,
 } from "@/components/tickets/badges";
 import { QuickField } from "@/components/tickets/quick-field";
+import { CommentForm } from "@/components/tickets/comment-form";
+import { CommentItem } from "@/components/tickets/comment-item";
+import { ActivityTimeline } from "@/components/tickets/activity-timeline";
+import { Paperclip } from "lucide-react";
+import { getActivity, getAttachments, getComments } from "@/lib/data/comments";
 import { TargetIndicator } from "@/components/tickets/target-indicator";
 
 export async function generateMetadata({
@@ -65,10 +70,14 @@ export default async function TicketPage({
   const ticket = await getTicketByKey(key);
   if (!ticket) notFound();
 
-  const [staffOptions, ratio] = await Promise.all([
-    staff ? getStaffOptions() : Promise.resolve([]),
-    getDueSoonRatio(),
-  ]);
+  const [staffOptions, ratio, comments, activity, attachments] =
+    await Promise.all([
+      staff ? getStaffOptions() : Promise.resolve([]),
+      getDueSoonRatio(),
+      getComments(ticket.id),
+      getActivity(ticket.id),
+      getAttachments(ticket.id),
+    ]);
   // eslint-disable-next-line react-hooks/purity -- server render time for the live countdown
   const serverNow = Date.now();
 
@@ -150,7 +159,92 @@ export default async function TicketPage({
               )}
             </CardBody>
           </Card>
-          {/* Phase 4: comments + activity timeline */}
+          {attachments.length > 0 && (
+            <Card>
+              <CardHeader title={`Attachments (${attachments.length})`} />
+              <CardBody>
+                <ul className="flex flex-wrap gap-2">
+                  {attachments.map((a) => (
+                    <li key={a.id}>
+                      <a
+                        href={a.url ?? undefined}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="border-line hover:bg-page text-ink inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm"
+                      >
+                        <Paperclip
+                          className="text-muted size-4"
+                          aria-hidden="true"
+                        />
+                        <span className="max-w-[16rem] truncate">
+                          {a.file_name}
+                        </span>
+                        <span className="text-muted text-xs">
+                          {Math.max(1, Math.round(a.size_bytes / 1024))} KB
+                        </span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </CardBody>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader
+              title="Conversation"
+              description={
+                comments.length === 0
+                  ? "No replies yet."
+                  : `${comments.length} ${comments.length === 1 ? "message" : "messages"}`
+              }
+            />
+            <CardBody className="space-y-6">
+              {comments.length > 0 && (
+                <ul className="space-y-4">
+                  {comments.map((c) => (
+                    <CommentItem
+                      key={c.id}
+                      comment={c}
+                      canEdit={c.author_id === user.id}
+                      canDelete={
+                        c.author_id === user.id || user.role === "admin"
+                      }
+                    />
+                  ))}
+                </ul>
+              )}
+              <div
+                className={
+                  comments.length > 0 ? "border-line border-t pt-5" : ""
+                }
+              >
+                <CommentForm
+                  ticketId={ticket.id}
+                  isStaff={staff}
+                  clientLabel={
+                    ticket.contact_email
+                      ? ticket.contact_name || ticket.contact_email
+                      : null
+                  }
+                />
+              </div>
+            </CardBody>
+          </Card>
+
+          <Card>
+            <details open={staff}>
+              <summary className="text-ink cursor-pointer list-none px-5 py-4 text-base font-semibold select-none [&::-webkit-details-marker]:hidden">
+                History{" "}
+                <span className="text-muted text-sm font-normal">
+                  ({activity.length})
+                </span>
+              </summary>
+              <div className="border-line border-t px-5 py-4">
+                <ActivityTimeline activity={activity} />
+              </div>
+            </details>
+          </Card>
         </div>
 
         {/* Sidebar */}
