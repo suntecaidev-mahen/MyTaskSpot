@@ -1,14 +1,22 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth";
 import { ROLE_LABELS } from "@/lib/labels";
+import { createClient } from "@/lib/supabase/server";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { SetPasswordForm } from "@/components/auth/set-password-form";
 import { NameForm } from "./name-form";
+import { PreferencesForm } from "./preferences-form";
 
 export const metadata: Metadata = { title: "My profile" };
 
 export default async function ProfilePage() {
   const user = await requireUser();
+  const supabase = await createClient();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("notify_prefs, is_available")
+    .eq("id", user.id)
+    .maybeSingle();
 
   return (
     <>
@@ -25,6 +33,19 @@ export default async function ProfilePage() {
           <CardBody>
             <NameForm
               defaultName={user.fullName === user.email ? "" : user.fullName}
+            />
+          </CardBody>
+        </Card>
+        <Card>
+          <CardHeader
+            title="Notifications"
+            description="Choose which emails MyTaskSpot sends you."
+          />
+          <CardBody>
+            <PreferencesForm
+              role={user.role}
+              prefs={(profile?.notify_prefs as Record<string, boolean>) ?? {}}
+              isAvailable={profile?.is_available ?? true}
             />
           </CardBody>
         </Card>
