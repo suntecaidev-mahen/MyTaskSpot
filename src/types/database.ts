@@ -336,6 +336,7 @@ export type Database = {
     Functions: {
       get_dashboard_stats: { Args: Record<string, never>; Returns: Json };
       get_my_role: { Args: Record<string, never>; Returns: UserRole | null };
+      get_due_soon_ratio: { Args: Record<string, never>; Returns: number };
     };
     Enums: {
       user_role: UserRole;

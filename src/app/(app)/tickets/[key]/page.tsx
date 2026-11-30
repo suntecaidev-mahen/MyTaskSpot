@@ -1,0 +1,277 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Pencil, Trash2 } from "lucide-react";
+import { deleteTicket } from "@/actions/tickets";
+import { isStaff, requireUser } from "@/lib/auth";
+import {
+  getDueSoonRatio,
+  getStaffOptions,
+  getTicketByKey,
+} from "@/lib/data/tickets";
+import {
+  PRIORITIES,
+  PRIORITY_LABELS,
+  SOURCE_LABELS,
+  STATUSES,
+  STATUS_LABELS,
+} from "@/lib/labels";
+import { formatDuration } from "@/lib/target-time";
+import { Alert } from "@/components/ui/alert";
+import { LinkButton } from "@/components/ui/button";
+import { Card, CardBody, CardHeader } from "@/components/ui/card";
+import { ConfirmButton } from "@/components/ui/confirm-button";
+import { LocalTime } from "@/components/ui/local-time";
+import {
+  PriorityBadge,
+  RecurringBadge,
+  SourceBadge,
+  StatusBadge,
+} from "@/components/tickets/badges";
+import { QuickField } from "@/components/tickets/quick-field";
+import { TargetIndicator } from "@/components/tickets/target-indicator";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/tickets/[key]">): Promise<Metadata> {
+  const { key } = await params;
+  return { title: key.toUpperCase() };
+}
+
+function Meta({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-start justify-between gap-4 py-2 text-sm">
+      <dt className="text-muted">{label}</dt>
+      <dd className="text-ink text-right font-medium">{children}</dd>
+    </div>
+  );
+}
+
+export default async function TicketPage({
+  params,
+  searchParams,
+}: PageProps<"/tickets/[key]">) {
+  const user = await requireUser();
+  const staff = isStaff(user.role);
+  const { key } = await params;
+  const sp = await searchParams;
+
+  const ticket = await getTicketByKey(key);
+  if (!ticket) notFound();
+
+  const [staffOptions, ratio] = await Promise.all([
+    staff ? getStaffOptions() : Promise.resolve([]),
+    getDueSoonRatio(),
+  ]);
+  // eslint-disable-next-line react-hooks/purity -- server render time for the live countdown
+  const serverNow = Date.now();
+
+  const canEdit =
+    staff || (ticket.reporter_id === user.id && ticket.status === "open");
+  const requester =
+    ticket.contact_name || ticket.contact_email || ticket.reporter_name || "—";
+
+  return (
+    <div className="space-y-6">
+      {sp.created && (
+        <Alert tone="success">Ticket {ticket.ticket_key} created.</Alert>
+      )}
+      {sp.saved && <Alert tone="success">Changes saved.</Alert>}
+
+      {/* Header */}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0">
+          <nav className="text-muted text-sm">
+            <Link href="/tickets" className="hover:text-ink">
+              Tickets
+            </Link>{" "}
+            / <span className="font-mono">{ticket.ticket_key}</span>
+          </nav>
+          <h1 className="text-ink mt-1 text-2xl font-semibold tracking-tight break-words">
+            {ticket.title}
+          </h1>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <PriorityBadge priority={ticket.priority} showLabel />
+            <StatusBadge status={ticket.status} />
+            {ticket.is_recurring && (
+              <RecurringBadge occurrence={ticket.occurrence_number} />
+            )}
+            <SourceBadge source={ticket.source} />
+          </div>
+        </div>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <TargetIndicator
+            ticket={ticket}
+            dueSoonRatio={ratio}
+            serverNow={serverNow}
+            variant="block"
+          />
+          {canEdit && (
+            <LinkButton
+              href={`/tickets/${ticket.ticket_key}/edit`}
+              variant="secondary"
+            >
+              <Pencil className="size-4" aria-hidden="true" />
+              Edit
+            </LinkButton>
+          )}
+          {user.role === "admin" && (
+            <ConfirmButton
+              action={deleteTicket.bind(null, ticket.id)}
+              title={`Delete ${ticket.ticket_key}?`}
+              description="This permanently deletes the ticket, its comments and its history. This cannot be undone."
+              confirmLabel="Delete ticket"
+            >
+              <Trash2 className="text-danger-600 size-4" aria-hidden="true" />
+              <span className="text-danger-600">Delete</span>
+            </ConfirmButton>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
+        {/* Main column */}
+        <div className="min-w-0 space-y-6">
+          <Card>
+            <CardHeader title="Description" />
+            <CardBody>
+              {ticket.description ? (
+                <p className="text-ink text-sm leading-relaxed break-words whitespace-pre-wrap">
+                  {ticket.description}
+                </p>
+              ) : (
+                <p className="text-muted text-sm italic">No description.</p>
+              )}
+            </CardBody>
+          </Card>
+          {/* Phase 4: comments + activity timeline */}
+        </div>
+
+        {/* Sidebar */}
+        <aside className="space-y-6">
+          {staff && (
+            <Card>
+              <CardBody className="space-y-4">
+                <QuickField
+                  ticketId={ticket.id}
+                  field="status"
+                  label="Status"
+                  value={ticket.status}
+                  options={STATUSES.map((s) => ({
+                    value: s,
+                    label: STATUS_LABELS[s],
+                  }))}
+                />
+                <QuickField
+                  ticketId={ticket.id}
+                  field="assignee_id"
+                  label="Assignee"
+                  value={ticket.assignee_id ?? ""}
+                  options={[
+                    { value: "", label: "Unassigned" },
+                    ...staffOptions.map((s) => ({
+                      value: s.id,
+                      label: s.full_name || s.email,
+                    })),
+                    // keep a deactivated assignee visible
+                    ...(ticket.assignee_id &&
+                    !staffOptions.some((s) => s.id === ticket.assignee_id)
+                      ? [
+                          {
+                            value: ticket.assignee_id,
+                            label: ticket.assignee_name ?? "Former user",
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+                <QuickField
+                  ticketId={ticket.id}
+                  field="priority"
+                  label="Priority"
+                  value={ticket.priority}
+                  options={PRIORITIES.map((p) => ({
+                    value: p,
+                    label: `${p} · ${PRIORITY_LABELS[p]}`,
+                  }))}
+                />
+              </CardBody>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader title="Details" />
+            <CardBody className="py-2">
+              <dl className="divide-line divide-y">
+                {!staff && (
+                  <Meta label="Assignee">
+                    {ticket.assignee_name ?? "Not yet assigned"}
+                  </Meta>
+                )}
+                <Meta label="Requester">
+                  {requester}
+                  {ticket.contact_email && ticket.contact_name && (
+                    <span className="text-muted block text-xs font-normal">
+                      {ticket.contact_email}
+                    </span>
+                  )}
+                </Meta>
+                <Meta label="Source">{SOURCE_LABELS[ticket.source]}</Meta>
+                <Meta label="Target">
+                  <LocalTime iso={ticket.target_at} />
+                  <span className="text-muted block text-xs font-normal">
+                    {ticket.target_overridden
+                      ? "Custom target"
+                      : "Default for priority"}
+                    {ticket.total_hold_seconds > 0 &&
+                      ` · +${formatDuration(ticket.total_hold_seconds * 1000)} on hold`}
+                  </span>
+                </Meta>
+                <Meta label="Created">
+                  <LocalTime iso={ticket.created_at} />
+                </Meta>
+                <Meta label="Updated">
+                  <LocalTime iso={ticket.updated_at} format="relative" />
+                </Meta>
+                {ticket.resolved_at && (
+                  <Meta label="Resolved">
+                    <LocalTime iso={ticket.resolved_at} />
+                  </Meta>
+                )}
+                {ticket.closed_at && (
+                  <Meta label="Closed">
+                    <LocalTime iso={ticket.closed_at} />
+                  </Meta>
+                )}
+                {ticket.series_id && (
+                  <Meta label="Recurring issue">
+                    {staff ? (
+                      <Link
+                        href={`/recurring/${ticket.series_id}`}
+                        className="text-brand-600 hover:text-brand-700"
+                      >
+                        {ticket.series_title}
+                      </Link>
+                    ) : (
+                      ticket.series_title
+                    )}
+                    <span className="text-muted block text-xs font-normal">
+                      Occurrence {ticket.occurrence_number} of{" "}
+                      {ticket.series_occurrence_count}
+                    </span>
+                  </Meta>
+                )}
+              </dl>
+            </CardBody>
+          </Card>
+        </aside>
+      </div>
+    </div>
+  );
+}
