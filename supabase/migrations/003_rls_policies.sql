@@ -224,5 +224,13 @@ create policy "email_outbox: admin update" on public.email_outbox
 -- Grants: anon gets nothing; the view is readable by signed-in users (RLS of
 -- the underlying tables still applies because it is security_invoker).
 -- -----------------------------------------------------------------------------
+-- Newer Supabase projects don't auto-grant API roles on tables created in the
+-- SQL Editor, so grant explicitly. RLS above still limits which rows are visible.
+grant usage on schema public to authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
 revoke all on all tables in schema public from anon;
+revoke all on all sequences in schema public from anon;
 grant select on public.tickets_view to authenticated;

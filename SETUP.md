@@ -69,6 +69,7 @@ open the file in VS Code → select all (**Ctrl+A**) → copy (**Ctrl+C**) → i
 | 4     | `004_storage.sql`            | Private storage for email attachments                                                           |
 | 5     | `005_cron_jobs.sql`          | Scheduled jobs. **Do the preparation below first.**                                             |
 | 6     | `006_seed.sql`               | _Optional_ sample tickets. Run **after step 5** of this guide (needs an Admin).                 |
+| 7     | `007_grants.sql`             | Table permissions. Already included in 003. Run it only if you set up before 1 Dec 2026, or if you see _“permission denied for table”_. |
 
 ### Before running `005_cron_jobs.sql`
 
