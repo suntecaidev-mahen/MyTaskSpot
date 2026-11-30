@@ -1,0 +1,352 @@
+/**
+ * Database types for MyTaskSpot, hand-written to match supabase/migrations.
+ * If you change the SQL, update this file (or regenerate with
+ * `npx supabase gen types typescript --project-id <ref> > src/types/database.ts`).
+ */
+
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[];
+
+export type UserRole = "admin" | "agent" | "requester";
+export type TicketPriority = "P0" | "P1" | "P2";
+export type TicketStatus =
+  "open" | "in_progress" | "on_hold" | "resolved" | "closed";
+export type TicketSource = "web" | "email" | "recurring";
+export type RecurrenceFrequency = "daily" | "weekly" | "monthly";
+export type CommentVisibility = "public" | "internal";
+export type EmailStatus =
+  "pending" | "sending" | "sent" | "failed" | "cancelled";
+export type InboundStatus = "received" | "processed" | "ignored" | "failed";
+export type TargetState =
+  "done" | "paused" | "overdue" | "due_soon" | "on_track";
+
+type Table<Row, Insert, Update = Partial<Insert>> = {
+  Row: Row;
+  Insert: Insert;
+  Update: Update;
+  Relationships: [];
+};
+
+export type ProfileRow = {
+  id: string;
+  email: string;
+  full_name: string;
+  role: UserRole;
+  is_active: boolean;
+  is_available: boolean;
+  notify_prefs: Json;
+  last_assigned_at: string | null;
+  invited_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PrioritySettingRow = {
+  priority: TicketPriority;
+  label: string;
+  target_hours: number;
+  sort_order: number;
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type AppSettingsRow = {
+  id: boolean;
+  due_soon_ratio: number;
+  email_default_priority: TicketPriority;
+  urgent_keywords: string[];
+  blocked_domains: string[];
+  max_tickets_per_sender_per_hour: number;
+  auto_assign_sources: TicketSource[];
+  updated_by: string | null;
+  updated_at: string;
+};
+
+export type ContactRow = {
+  id: string;
+  email: string;
+  name: string | null;
+  is_blocked: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type IssueSeriesRow = {
+  id: string;
+  title: string;
+  description: string;
+  default_priority: TicketPriority;
+  occurrence_count: number;
+  first_seen_at: string | null;
+  last_seen_at: string | null;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type RecurringTemplateRow = {
+  id: string;
+  series_id: string;
+  title: string;
+  description: string;
+  priority: TicketPriority;
+  assignee_id: string | null;
+  frequency: RecurrenceFrequency;
+  interval_count: number;
+  weekday: number | null;
+  day_of_month: number | null;
+  time_of_day: string;
+  timezone: string;
+  next_run_at: string | null;
+  last_run_at: string | null;
+  is_active: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type TicketRow = {
+  id: string;
+  number: number;
+  ticket_key: string;
+  title: string;
+  description: string;
+  priority: TicketPriority;
+  status: TicketStatus;
+  source: TicketSource;
+  is_recurring: boolean;
+  series_id: string | null;
+  template_id: string | null;
+  occurrence_number: number | null;
+  reporter_id: string | null;
+  contact_id: string | null;
+  assignee_id: string | null;
+  target_at: string;
+  target_overridden: boolean;
+  hold_started_at: string | null;
+  total_hold_seconds: number;
+  resolved_at: string | null;
+  closed_at: string | null;
+  due_soon_notified_at: string | null;
+  overdue_notified_at: string | null;
+  email_message_id: string | null;
+  created_at: string;
+  updated_at: string;
+  search_vector: unknown;
+};
+
+export type TicketInsert = {
+  title: string;
+  description?: string;
+  priority?: TicketPriority;
+  status?: TicketStatus;
+  source?: TicketSource;
+  is_recurring?: boolean;
+  series_id?: string | null;
+  template_id?: string | null;
+  reporter_id?: string | null;
+  contact_id?: string | null;
+  assignee_id?: string | null;
+  /** Omit or null = default from priority. */
+  target_at?: string | null;
+  email_message_id?: string | null;
+  created_at?: string;
+};
+
+export type TicketViewRow = Omit<TicketRow, "search_vector"> & {
+  reporter_name: string | null;
+  reporter_email: string | null;
+  assignee_name: string | null;
+  assignee_email: string | null;
+  contact_name: string | null;
+  contact_email: string | null;
+  series_title: string | null;
+  series_occurrence_count: number | null;
+  target_state: TargetState;
+  is_overdue: boolean;
+  resolved_late: boolean;
+};
+
+export type CommentRow = {
+  id: string;
+  ticket_id: string;
+  author_id: string | null;
+  author_contact_id: string | null;
+  visibility: CommentVisibility;
+  body: string;
+  source: TicketSource;
+  email_message_id: string | null;
+  is_edited: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ActivityRow = {
+  id: number;
+  ticket_id: string;
+  actor_id: string | null;
+  action: string;
+  field: string | null;
+  old_value: string | null;
+  new_value: string | null;
+  created_at: string;
+};
+
+export type AttachmentRow = {
+  id: string;
+  ticket_id: string;
+  comment_id: string | null;
+  storage_path: string;
+  file_name: string;
+  content_type: string | null;
+  size_bytes: number;
+  uploaded_by: string | null;
+  created_at: string;
+};
+
+export type InboundEmailRow = {
+  id: string;
+  provider_email_id: string | null;
+  message_id: string | null;
+  from_email: string;
+  from_name: string | null;
+  to_email: string | null;
+  subject: string | null;
+  text_body: string | null;
+  html_body: string | null;
+  headers: Json;
+  status: InboundStatus;
+  ticket_id: string | null;
+  comment_id: string | null;
+  error: string | null;
+  received_at: string;
+  processed_at: string | null;
+};
+
+export type EmailOutboxRow = {
+  id: string;
+  ticket_id: string | null;
+  event: string;
+  recipient_email: string;
+  recipient_profile_id: string | null;
+  recipient_contact_id: string | null;
+  payload: Json;
+  dedupe_key: string | null;
+  status: EmailStatus;
+  attempts: number;
+  next_attempt_at: string;
+  last_error: string | null;
+  provider_message_id: string | null;
+  sent_at: string | null;
+  created_at: string;
+};
+
+export type DashboardStats = {
+  by_priority: Record<TicketPriority, number>;
+  by_status: Record<TicketStatus, number>;
+  overdue: number;
+  due_soon: number;
+  my_open: number;
+  unassigned: number;
+  recurring_open: number;
+  resolved_7d: number;
+  active_series: number;
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: Table<
+        ProfileRow,
+        Partial<ProfileRow> & { id: string; email: string },
+        Partial<Omit<ProfileRow, "id">>
+      >;
+      priority_settings: Table<
+        PrioritySettingRow,
+        PrioritySettingRow,
+        Partial<Omit<PrioritySettingRow, "priority">>
+      >;
+      app_settings: Table<
+        AppSettingsRow,
+        Partial<AppSettingsRow>,
+        Partial<Omit<AppSettingsRow, "id">>
+      >;
+      contacts: Table<
+        ContactRow,
+        Partial<ContactRow> & { email: string },
+        Partial<Omit<ContactRow, "id">>
+      >;
+      issue_series: Table<
+        IssueSeriesRow,
+        Partial<IssueSeriesRow> & { title: string },
+        Partial<Omit<IssueSeriesRow, "id">>
+      >;
+      recurring_templates: Table<
+        RecurringTemplateRow,
+        Partial<RecurringTemplateRow> & {
+          series_id: string;
+          title: string;
+          frequency: RecurrenceFrequency;
+        },
+        Partial<Omit<RecurringTemplateRow, "id">>
+      >;
+      tickets: Table<
+        Omit<TicketRow, "search_vector">,
+        TicketInsert,
+        Partial<Omit<TicketInsert, "created_at">>
+      >;
+      ticket_comments: Table<
+        CommentRow,
+        Partial<CommentRow> & { ticket_id: string; body: string },
+        Partial<Pick<CommentRow, "body" | "visibility">>
+      >;
+      ticket_activity: Table<ActivityRow, never, never>;
+      ticket_attachments: Table<
+        AttachmentRow,
+        Partial<AttachmentRow> & {
+          ticket_id: string;
+          storage_path: string;
+          file_name: string;
+        },
+        Partial<Omit<AttachmentRow, "id">>
+      >;
+      inbound_emails: Table<
+        InboundEmailRow,
+        Partial<InboundEmailRow> & { from_email: string },
+        Partial<Omit<InboundEmailRow, "id">>
+      >;
+      email_outbox: Table<
+        EmailOutboxRow,
+        Partial<EmailOutboxRow> & { event: string; recipient_email: string },
+        Partial<Omit<EmailOutboxRow, "id">>
+      >;
+    };
+    Views: {
+      tickets_view: {
+        Row: TicketViewRow;
+        Relationships: [];
+      };
+    };
+    Functions: {
+      get_dashboard_stats: { Args: Record<string, never>; Returns: Json };
+      get_my_role: { Args: Record<string, never>; Returns: UserRole | null };
+    };
+    Enums: {
+      user_role: UserRole;
+      ticket_priority: TicketPriority;
+      ticket_status: TicketStatus;
+      ticket_source: TicketSource;
+      recurrence_frequency: RecurrenceFrequency;
+      comment_visibility: CommentVisibility;
+      email_status: EmailStatus;
+      inbound_status: InboundStatus;
+    };
+    CompositeTypes: Record<string, never>;
+  };
+};
