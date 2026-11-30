@@ -21,6 +21,8 @@ import { Alert } from "@/components/ui/alert";
 import { LinkButton } from "@/components/ui/button";
 import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { ConfirmButton } from "@/components/ui/confirm-button";
+import { markTicketRecurring } from "@/actions/recurring";
+import { Repeat } from "lucide-react";
 import { LocalTime } from "@/components/ui/local-time";
 import {
   PriorityBadge,
@@ -295,6 +297,21 @@ export default async function TicketPage({
                     label: `${p} · ${PRIORITY_LABELS[p]}`,
                   }))}
                 />
+                {!ticket.series_id && (
+                  <div className="border-line border-t pt-4">
+                    <ConfirmButton
+                      action={markTicketRecurring.bind(null, ticket.id)}
+                      title="Mark as a recurring issue?"
+                      description="Creates a recurring issue named after this ticket and links this ticket as its first occurrence. Link future tickets to it to track how often it happens."
+                      confirmLabel="Mark as recurring"
+                      variant="primary"
+                      size="sm"
+                    >
+                      <Repeat className="size-4" aria-hidden="true" />
+                      Mark as recurring
+                    </ConfirmButton>
+                  </div>
+                )}
               </CardBody>
             </Card>
           )}
