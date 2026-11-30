@@ -13,7 +13,8 @@ export type EmailEvent =
   | "client_reply"
   | "due_soon"
   | "overdue"
-  | "watcher_added";
+  | "watcher_added"
+  | "escalated";
 
 export type TemplateInput = {
   event: EmailEvent;
@@ -31,6 +32,12 @@ export type TemplateInput = {
     on_create?: boolean;
     /** recipient is a CC watcher */
     watcher?: boolean;
+    /** escalation (011) */
+    old_level?: string;
+    new_level?: string;
+    team?: string;
+    note?: string;
+    by?: string;
   };
   comment?: { body: string; authorName: string } | null;
 };
@@ -180,6 +187,22 @@ export function renderEmail(input: TemplateInput): RenderedEmail {
         ["Status", STATUS_LABELS[t.status]],
       ];
       break;
+
+    case "escalated": {
+      const up = (payload.new_level ?? "") > (payload.old_level ?? "");
+      subject = `${up ? "Escalated" : "Moved back"} to ${payload.new_level ?? t.support_level}: ${tag} ${t.title}`;
+      heading = `${key} is now in ${payload.new_level ?? t.support_level}${payload.team ? ` · ${payload.team}` : ""}`;
+      paragraphs = [
+        `${payload.by || "A team member"} ${up ? "escalated" : "moved"} this ticket from ${payload.old_level ?? "?"} to ${payload.new_level ?? "?"}.`,
+        t.assignee_name
+          ? `It is assigned to ${t.assignee_name}.`
+          : "It is not assigned to anyone yet. Please pick it up.",
+        "Handover note:",
+      ];
+      quote = payload.note ? excerpt(payload.note, 2000) : "(no note)";
+      details = staffDetails;
+      break;
+    }
 
     case "acknowledgement":
       subject = `${tag} ${t.title}`;

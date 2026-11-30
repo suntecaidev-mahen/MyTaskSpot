@@ -38,6 +38,7 @@ const EVENT_LABEL: Record<string, string> = {
   due_soon: "Due soon",
   overdue: "Overdue",
   watcher_added: "CC added",
+  escalated: "Escalated",
 };
 
 function Pill({ status }: { status: string }) {

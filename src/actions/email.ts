@@ -82,6 +82,7 @@ const NOTIFY_KEYS = [
   "client_reply",
   "due_soon",
   "overdue",
+  "escalated",
   "acknowledgement",
   "public_reply",
 ] as const;

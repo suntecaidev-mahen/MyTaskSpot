@@ -2,6 +2,7 @@ import type { UserRole } from "@/types/database";
 
 export type NavIconName =
   | "dashboard"
+  | "board"
   | "tickets"
   | "plus"
   | "recurring"
@@ -28,6 +29,7 @@ const SECTIONS: NavSection[] = [
   {
     items: [
       { href: "/dashboard", label: "Dashboard", icon: "dashboard", roles: ALL },
+      { href: "/board", label: "Support board", icon: "board", roles: ALL },
       { href: "/tickets", label: "Tickets", icon: "tickets", roles: ALL },
       { href: "/tickets/new", label: "New ticket", icon: "plus", roles: ALL },
       {

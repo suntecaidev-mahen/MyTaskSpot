@@ -3,6 +3,7 @@ import type {
   TicketStatus,
   UserRole,
   TicketSource,
+  SupportLevel,
 } from "@/types/database";
 
 export const ROLE_LABELS: Record<UserRole, string> = {
@@ -46,6 +47,17 @@ export const STATUSES: TicketStatus[] = [
   "resolved",
   "closed",
 ];
+
+export const SUPPORT_LEVELS: SupportLevel[] = ["L1", "L2", "L3"];
+
+/** Team that works each support bucket. */
+export const SUPPORT_TEAMS: Record<SupportLevel, string> = {
+  L1: "Customer Service",
+  L2: "Digital & Application",
+  L3: "Backend Development",
+};
+
+export const levelLabel = (l: SupportLevel) => `${l} · ${SUPPORT_TEAMS[l]}`;
 
 export const SOURCE_LABELS: Record<TicketSource, string> = {
   web: "Web",

@@ -194,6 +194,24 @@ export async function setUserAvailable(
   return { success: available ? "Marked available." : "Marked away." };
 }
 
+export async function setUserTeam(
+  id: string,
+  level: string,
+): Promise<ActionState> {
+  await requireAdmin();
+  const parsed = z.enum(["L1", "L2", "L3"]).safeParse(level);
+  if (!parsed.success || !userId.safeParse(id).success)
+    return { error: "Invalid value." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ support_level: parsed.data })
+    .eq("id", id);
+  if (error) return { error: friendlyError(error) };
+  revalidateUsers();
+  return { success: `Team set to ${parsed.data}.` };
+}
+
 export async function renameUser(
   id: string,
   name: string,

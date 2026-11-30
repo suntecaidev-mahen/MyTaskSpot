@@ -309,6 +309,52 @@ export async function markWorkaround(ticketId: string): Promise<ActionState> {
   return { success: "Workaround recorded." };
 }
 
+const escalateSchema = z.object({
+  ticketId: z.guid(),
+  level: z.enum(["L1", "L2", "L3"]),
+  note: z
+    .string()
+    .trim()
+    .min(5, "Add a handover note so the next team has all the information.")
+    .max(10000, "The handover note is too long (max 10,000 characters)."),
+  /** "" = round-robin within the receiving team */
+  assigneeId: z.union([z.literal(""), z.guid()]),
+});
+
+/** Move a ticket to another support level (L1/L2/L3) with a handover note. */
+export async function escalateTicket(input: {
+  ticketId: string;
+  level: string;
+  note: string;
+  assigneeId: string;
+}): Promise<ActionState> {
+  const user = await requireUser();
+  if (!isStaff(user.role))
+    return { error: "Only Customer Service and Admins can escalate tickets." };
+  const parsed = escalateSchema.safeParse(input);
+  if (!parsed.success)
+    return { error: parsed.error.issues[0]?.message ?? "Invalid value." };
+
+  const { ticketId, level, note, assigneeId } = parsed.data;
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("escalate_ticket", {
+    p_ticket_id: ticketId,
+    p_level: level,
+    p_note: note,
+    p_assignee_id: assigneeId || null,
+  });
+  if (error) return { error: friendlyError(error) };
+
+  revalidatePath("/tickets", "layout");
+  revalidatePath("/board");
+  revalidatePath("/dashboard");
+  return {
+    success: data
+      ? `Moved to ${level} and assigned.`
+      : `Moved to ${level}. Nobody in that team is available, so it is unassigned for now.`,
+  };
+}
+
 export async function deleteTicket(ticketId: string): Promise<ActionState> {
   await requireAdmin();
   const supabase = await createClient();

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
+  Columns3,
   Ticket,
   Plus,
   Repeat,
@@ -19,6 +20,7 @@ import type { NavIconName, NavSection } from "./nav-items";
 
 const ICONS: Record<NavIconName, LucideIcon> = {
   dashboard: LayoutDashboard,
+  board: Columns3,
   tickets: Ticket,
   plus: Plus,
   recurring: Repeat,
@@ -32,6 +34,7 @@ const ICONS: Record<NavIconName, LucideIcon> = {
 /** Each menu item gets its own colour chip. */
 const CHIP: Record<NavIconName, string> = {
   dashboard: "from-sky-400 to-blue-600",
+  board: "from-teal-400 to-cyan-600",
   tickets: "from-indigo-400 to-violet-600",
   plus: "from-rose-400 to-red-600",
   recurring: "from-fuchsia-400 to-purple-600",

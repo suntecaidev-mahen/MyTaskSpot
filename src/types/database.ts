@@ -14,6 +14,8 @@ export type Json =
 
 export type UserRole = "admin" | "agent" | "requester";
 export type TicketPriority = "P0" | "P1" | "P2" | "P3";
+/** L1 Customer Service → L2 Digital & Application → L3 Backend Development (011) */
+export type SupportLevel = "L1" | "L2" | "L3";
 /** SLA milestone state from tickets_view (response / initial resolution). */
 export type MilestoneState =
   "met" | "met_late" | "paused" | "overdue" | "pending";
@@ -42,6 +44,8 @@ export type ProfileRow = {
   role: UserRole;
   is_active: boolean;
   is_available: boolean;
+  /** Support team the staff member belongs to (011) */
+  support_level: SupportLevel;
   notify_prefs: Json;
   last_assigned_at: string | null;
   invited_by: string | null;
@@ -166,6 +170,9 @@ export type TicketRow = {
   hold_sla_minutes: number;
   /** CC watchers who receive updates */
   cc_emails: string[];
+  /** Support bucket (011). Change it only via the escalate_ticket RPC. */
+  support_level: SupportLevel;
+  escalated_at: string | null;
 };
 
 export type TicketInsert = {
@@ -202,6 +209,8 @@ export type TicketViewRow = Omit<TicketRow, "search_vector"> & {
   resolved_late: boolean;
   response_state: MilestoneState;
   initial_state: MilestoneState;
+  /** Latest of updated_at and the newest activity entry (011) */
+  last_activity_at: string;
 };
 
 export type CommentRow = {
@@ -374,10 +383,20 @@ export type Database = {
       get_my_role: { Args: Record<string, never>; Returns: UserRole | null };
       get_due_soon_ratio: { Args: Record<string, never>; Returns: number };
       sla_tz: { Args: Record<string, never>; Returns: string };
+      escalate_ticket: {
+        Args: {
+          p_ticket_id: string;
+          p_level: SupportLevel;
+          p_note: string;
+          p_assignee_id?: string | null;
+        };
+        Returns: string | null;
+      };
     };
     Enums: {
       user_role: UserRole;
       ticket_priority: TicketPriority;
+      support_level: SupportLevel;
       ticket_status: TicketStatus;
       ticket_source: TicketSource;
       recurrence_frequency: RecurrenceFrequency;

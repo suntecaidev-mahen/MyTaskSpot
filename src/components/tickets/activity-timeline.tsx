@@ -81,6 +81,15 @@ function describe(a: ActivityWithActor): ReactNode {
       return <>replied</>;
     case "internal_note":
       return <>added an internal note</>;
+    case "level_changed": {
+      const up = (a.new_value ?? "") > (a.old_value ?? "");
+      return (
+        <>
+          {up ? "escalated the ticket" : "moved the ticket back"} from{" "}
+          <B>{a.old_value}</B> to <B>{a.new_value}</B>
+        </>
+      );
+    }
     case "workaround_provided":
       return <>marked a workaround as provided (initial resolution)</>;
     case "cc_changed":

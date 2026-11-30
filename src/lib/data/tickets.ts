@@ -175,11 +175,19 @@ export async function getTicketByKey(key: string) {
 export type StaffOption = Pick<
   ProfileRow,
   "id" | "full_name" | "email" | "role" | "is_available"
->;
+> & { support_level?: ProfileRow["support_level"] };
 
 /** Active Admins and Customer Service users (for assignee pickers). */
 export const getStaffOptions = cache(async (): Promise<StaffOption[]> => {
   const supabase = await createClient();
+  const withLevel = await supabase
+    .from("profiles")
+    .select("id, full_name, email, role, is_available, support_level")
+    .in("role", ["admin", "agent"])
+    .eq("is_active", true)
+    .order("full_name");
+  if (!withLevel.error) return withLevel.data ?? [];
+  // Migration 011 not run yet: fall back to the old columns.
   const { data } = await supabase
     .from("profiles")
     .select("id, full_name, email, role, is_available")

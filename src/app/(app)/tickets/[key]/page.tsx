@@ -12,6 +12,7 @@ import {
 } from "@/lib/data/tickets";
 import { slaSummaries } from "@/lib/sla";
 import { SlaPanel } from "@/components/tickets/sla-panel";
+import { SupportLevelCard } from "@/components/tickets/support-level-card";
 import { ISSUE_TYPE_LABEL } from "@/lib/labels";
 import {
   PRIORITIES,
@@ -198,7 +199,7 @@ export default async function TicketPage({
             </Card>
           )}
 
-          <Card>
+          <Card id="comments" className="scroll-mt-20">
             <CardHeader
               title="Conversation"
               description={
@@ -257,6 +258,35 @@ export default async function TicketPage({
 
         {/* Sidebar */}
         <aside className="space-y-6">
+          {ticket.support_level && (
+            <Card>
+              <CardHeader
+                title="Support level"
+                description={
+                  staff
+                    ? "Escalate with a handover note if your team can't solve it."
+                    : "Which team is handling your ticket."
+                }
+              />
+              <CardBody>
+                <SupportLevelCard
+                  ticket={{
+                    id: ticket.id,
+                    ticket_key: ticket.ticket_key,
+                    title: ticket.title,
+                    support_level: ticket.support_level,
+                  }}
+                  escalatedAt={ticket.escalated_at}
+                  staff={staffOptions}
+                  canEscalate={
+                    staff &&
+                    ticket.status !== "resolved" &&
+                    ticket.status !== "closed"
+                  }
+                />
+              </CardBody>
+            </Card>
+          )}
           {staff && (
             <Card>
               <CardBody className="space-y-4">

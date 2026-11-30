@@ -15,6 +15,7 @@ const STAFF_OPTIONS: [string, string, UserRole[]][] = [
   ["client_reply", "A client replies", ["admin", "agent"]],
   ["due_soon", "A ticket is due soon", ["admin", "agent"]],
   ["overdue", "A ticket becomes overdue", ["admin", "agent"]],
+  ["escalated", "A ticket is escalated to my team", ["admin", "agent"]],
 ];
 
 const REQUESTER_OPTIONS: [string, string][] = [

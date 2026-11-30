@@ -1,7 +1,13 @@
-import { Repeat, Mail, CalendarClock } from "lucide-react";
-import { PRIORITY_LABELS, STATUS_LABELS } from "@/lib/labels";
+import { Repeat, Mail, CalendarClock, Layers } from "lucide-react";
+import {
+  PRIORITY_LABELS,
+  STATUS_LABELS,
+  SUPPORT_TEAMS,
+  levelLabel,
+} from "@/lib/labels";
 import { cn } from "@/lib/utils";
 import type {
+  SupportLevel,
   TicketPriority,
   TicketSource,
   TicketStatus,
@@ -62,6 +68,48 @@ export function StatusBadge({
     <span className={cn(badge, "font-medium", s.cls, className)}>
       <span aria-hidden="true" className={cn("size-1.5 rounded-full", s.dot)} />
       {STATUS_LABELS[status]}
+    </span>
+  );
+}
+
+/** Colours for the support buckets (board column headers + badges). */
+export const LEVEL_STYLES: Record<
+  SupportLevel,
+  { badge: string; head: string; dot: string }
+> = {
+  L1: {
+    badge: "bg-teal-50 text-teal-700 ring-1 ring-inset ring-teal-200",
+    head: "from-teal-500 to-cyan-600",
+    dot: "bg-teal-500",
+  },
+  L2: {
+    badge: "bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-200",
+    head: "from-violet-500 to-indigo-600",
+    dot: "bg-violet-500",
+  },
+  L3: {
+    badge: "bg-fuchsia-50 text-fuchsia-700 ring-1 ring-inset ring-fuchsia-200",
+    head: "from-fuchsia-500 to-pink-600",
+    dot: "bg-fuchsia-500",
+  },
+};
+
+export function LevelBadge({
+  level,
+  showTeam = false,
+  className,
+}: {
+  level: SupportLevel;
+  showTeam?: boolean;
+  className?: string;
+}) {
+  return (
+    <span
+      className={cn(badge, LEVEL_STYLES[level].badge, className)}
+      title={`${level} – ${SUPPORT_TEAMS[level]}`}
+    >
+      <Layers className="size-3" aria-hidden="true" />
+      {showTeam ? levelLabel(level) : level}
     </span>
   );
 }

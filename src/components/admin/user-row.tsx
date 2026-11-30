@@ -8,7 +8,9 @@ import {
   resendInvite,
   setUserActive,
   setUserAvailable,
+  setUserTeam,
 } from "@/actions/admin";
+import { SUPPORT_LEVELS, SUPPORT_TEAMS } from "@/lib/labels";
 import type { ActionState } from "@/actions/types";
 import { Avatar } from "@/components/layout/user-menu";
 import { Select } from "@/components/ui/form";
@@ -123,6 +125,21 @@ export function UserRow({ user, isMe }: { user: ManagedUser; isMe: boolean }) {
           <option value="agent">Customer Service</option>
           <option value="admin">Admin</option>
         </Select>
+        {user.role !== "requester" && user.support_level && (
+          <Select
+            aria-label={`Support team for ${user.email}`}
+            value={user.support_level}
+            disabled={pending}
+            onChange={(e) => run(() => setUserTeam(user.id, e.target.value))}
+            className="mt-2 h-9 w-44"
+          >
+            {SUPPORT_LEVELS.map((l) => (
+              <option key={l} value={l}>
+                {l} · {SUPPORT_TEAMS[l]}
+              </option>
+            ))}
+          </Select>
+        )}
         {user.role === "agent" && user.is_active && (
           <label className="text-muted mt-2 flex items-center gap-2 text-xs">
             <input
