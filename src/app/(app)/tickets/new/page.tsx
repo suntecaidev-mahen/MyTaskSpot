@@ -6,9 +6,9 @@ import {
   getSeriesOptions,
   getStaffOptions,
 } from "@/lib/data/tickets";
+import { slaSummaries } from "@/lib/sla";
 import { Card, CardBody, PageHeader } from "@/components/ui/card";
 import { TicketForm } from "@/components/tickets/ticket-form";
-import type { TicketPriority } from "@/types/database";
 
 export const metadata: Metadata = { title: "New ticket" };
 
@@ -25,9 +25,6 @@ export default async function NewTicketPage({
     staff ? getSeriesOptions() : Promise.resolve([]),
     getPrioritySettings(),
   ]);
-  const priorityHours = Object.fromEntries(
-    priorities.map((p) => [p.priority, Number(p.target_hours)]),
-  ) as Record<TicketPriority, number>;
 
   return (
     <div className="max-w-3xl">
@@ -35,8 +32,8 @@ export default async function NewTicketPage({
         title="New ticket"
         description={
           staff
-            ? "Log an issue or a piece of work. The target time is set from the priority unless you choose one."
-            : "Tell us what's wrong. We'll aim to respond within the target time for the priority you choose."
+            ? "Log an issue or a piece of work. SLA deadlines are set from the priority unless you choose a custom target."
+            : "Tell us what's wrong. Choose the priority that matches the impact — it sets how quickly we respond."
         }
       />
       <Card>
@@ -47,8 +44,8 @@ export default async function NewTicketPage({
             isStaff={staff}
             staff={staffOptions}
             series={seriesOptions}
-            priorityHours={priorityHours}
-            defaults={{ series_id: seriesId }}
+            sla={slaSummaries(priorities)}
+            defaults={{ series_id: seriesId, is_recurring: Boolean(seriesId) }}
             cancelHref="/tickets"
           />
         </CardBody>

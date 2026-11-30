@@ -81,6 +81,16 @@ function describe(a: ActivityWithActor): ReactNode {
       return <>replied</>;
     case "internal_note":
       return <>added an internal note</>;
+    case "workaround_provided":
+      return <>marked a workaround as provided (initial resolution)</>;
+    case "cc_changed":
+      return a.new_value ? (
+        <>
+          set CC to <B>{a.new_value}</B>
+        </>
+      ) : (
+        <>removed all CC addresses</>
+      );
     default:
       return <>{a.action.replace(/_/g, " ")}</>;
   }

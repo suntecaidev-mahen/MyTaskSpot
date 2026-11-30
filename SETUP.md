@@ -71,6 +71,10 @@ open the file in VS Code → select all (**Ctrl+A**) → copy (**Ctrl+C**) → i
 | 6     | `006_seed.sql`               | _Optional_ sample tickets. Run **after step 5** of this guide (needs an Admin).                                                         |
 | 7     | `007_grants.sql`             | Table permissions. Already included in 003. Run it only if you set up before 1 Dec 2026, or if you see _“permission denied for table”_. |
 | 8     | `008_issue_type.sql`         | “Issue type: First time / Recurring” on tickets. Already included in 002. Run it only if you set up before 1 Dec 2026.                  |
+| 9     | `009_priority_p3.sql`        | Adds the 4th priority level. **Run on its own**, before 010.                                                                            |
+| 10    | `010_sla_watchers.sql`       | SLA: P0 Critical · P1 Urgent · P2 Medium · P3 Low, response / initial / final deadlines, support hours, holidays; CC watchers.          |
+
+> **All files are required** (except 006). Run 001 → 010 in order; 007 and 008 are harmless to run even on a new setup.
 
 ### Before running `005_cron_jobs.sql`
 

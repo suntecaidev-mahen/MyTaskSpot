@@ -13,7 +13,10 @@ export type Json =
   | Json[];
 
 export type UserRole = "admin" | "agent" | "requester";
-export type TicketPriority = "P0" | "P1" | "P2";
+export type TicketPriority = "P0" | "P1" | "P2" | "P3";
+/** SLA milestone state from tickets_view (response / initial resolution). */
+export type MilestoneState =
+  "met" | "met_late" | "paused" | "overdue" | "pending";
 export type TicketStatus =
   "open" | "in_progress" | "on_hold" | "resolved" | "closed";
 export type TicketSource = "web" | "email" | "recurring";
@@ -51,8 +54,23 @@ export type PrioritySettingRow = {
   label: string;
   target_hours: number;
   sort_order: number;
+  /** SLA durations in SUPPORT minutes (1 support day = 9h = 540 min unless 24x7). */
+  response_minutes: number | null;
+  initial_minutes: number | null;
+  final_minutes: number | null;
+  support_24x7: boolean;
+  /** 0 = Sunday … 6 = Saturday */
+  support_days: number[];
+  support_start: string;
+  support_end: string;
   updated_by: string | null;
   updated_at: string;
+};
+
+export type HolidayRow = {
+  holiday_date: string;
+  name: string;
+  created_at: string;
 };
 
 export type AppSettingsRow = {
@@ -63,6 +81,7 @@ export type AppSettingsRow = {
   blocked_domains: string[];
   max_tickets_per_sender_per_hour: number;
   auto_assign_sources: TicketSource[];
+  sla_timezone: string;
   updated_by: string | null;
   updated_at: string;
 };
@@ -139,6 +158,14 @@ export type TicketRow = {
   created_at: string;
   updated_at: string;
   search_vector: unknown;
+  // SLA milestones (010)
+  response_due_at: string | null;
+  initial_due_at: string | null;
+  first_response_at: string | null;
+  workaround_at: string | null;
+  hold_sla_minutes: number;
+  /** CC watchers who receive updates */
+  cc_emails: string[];
 };
 
 export type TicketInsert = {
@@ -156,6 +183,8 @@ export type TicketInsert = {
   /** Omit or null = default from priority. */
   target_at?: string | null;
   email_message_id?: string | null;
+  cc_emails?: string[];
+  workaround_at?: string | null;
   created_at?: string;
 };
 
@@ -171,6 +200,8 @@ export type TicketViewRow = Omit<TicketRow, "search_vector"> & {
   target_state: TargetState;
   is_overdue: boolean;
   resolved_late: boolean;
+  response_state: MilestoneState;
+  initial_state: MilestoneState;
 };
 
 export type CommentRow = {
@@ -272,6 +303,11 @@ export type Database = {
         PrioritySettingRow,
         Partial<Omit<PrioritySettingRow, "priority">>
       >;
+      public_holidays: Table<
+        HolidayRow,
+        { holiday_date: string; name?: string },
+        Partial<Pick<HolidayRow, "name">>
+      >;
       app_settings: Table<
         AppSettingsRow,
         Partial<AppSettingsRow>,
@@ -337,6 +373,7 @@ export type Database = {
       get_dashboard_stats: { Args: Record<string, never>; Returns: Json };
       get_my_role: { Args: Record<string, never>; Returns: UserRole | null };
       get_due_soon_ratio: { Args: Record<string, never>; Returns: number };
+      sla_tz: { Args: Record<string, never>; Returns: string };
     };
     Enums: {
       user_role: UserRole;

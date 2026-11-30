@@ -213,12 +213,15 @@ export async function renameUser(
 }
 
 // ---------------------------------------------------------------------------
-// Settings
+// Settings (SLA per priority + general)
 // ---------------------------------------------------------------------------
-const hours = z.coerce
-  .number({ message: "Enter a number of hours." })
-  .min(0.25, "At least 0.25 hours (15 minutes).")
-  .max(8760, "At most 8760 hours (1 year).");
+const PRIORITY_KEYS = ["P0", "P1", "P2", "P3"] as const;
+const MILESTONES = ["response", "initial", "final"] as const;
+const MILESTONE_LABEL = {
+  response: "Response",
+  initial: "Initial resolution",
+  final: "Final resolution",
+} as const;
 
 const list = (v: FormDataEntryValue | null) =>
   String(v ?? "")
@@ -226,16 +229,15 @@ const list = (v: FormDataEntryValue | null) =>
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean);
 
-const settingsSchema = z.object({
-  P0: hours,
-  P1: hours,
-  P2: hours,
+const timeRe = /^\d{2}:\d{2}(:\d{2})?$/;
+
+const generalSchema = z.object({
   due_soon_percent: z.coerce
     .number()
     .int()
     .min(5, "Between 5 and 90.")
     .max(90, "Between 5 and 90."),
-  email_default_priority: z.enum(["P0", "P1", "P2"]),
+  email_default_priority: z.enum(PRIORITY_KEYS),
   urgent_keywords: z.array(z.string().max(60)).max(50),
   blocked_domains: z
     .array(
@@ -246,17 +248,81 @@ const settingsSchema = z.object({
     .max(200),
   max_tickets_per_sender_per_hour: z.coerce.number().int().min(1).max(1000),
   auto_assign_sources: z.array(z.enum(["web", "email", "recurring"])),
+  sla_timezone: z.string().min(1).max(64),
 });
+
+const minutesOf = (t: string) => {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+};
 
 export async function saveSettings(
   _prev: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
   const me = await requireAdmin();
-  const parsed = settingsSchema.safeParse({
-    P0: formData.get("P0"),
-    P1: formData.get("P1"),
-    P2: formData.get("P2"),
+  const fieldErrors: Record<string, string[]> = {};
+  const err = (k: string, m: string) => (fieldErrors[k] = [m]);
+
+  // --- SLA per priority -----------------------------------------------------
+  const sla = PRIORITY_KEYS.map((p) => {
+    const is24x7 = formData.get(`${p}_24x7`) === "on";
+    const start = String(formData.get(`${p}_start`) ?? "08:30");
+    const end = String(formData.get(`${p}_end`) ?? "17:30");
+    const days = formData
+      .getAll(`${p}_days`)
+      .map(Number)
+      .filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
+
+    if (!is24x7) {
+      if (!timeRe.test(start) || !timeRe.test(end))
+        err(`${p}_hours`, "Enter start and end times.");
+      else if (minutesOf(end) <= minutesOf(start))
+        err(`${p}_hours`, "End time must be after start time.");
+      if (days.length === 0) err(`${p}_hours`, "Choose at least one day.");
+    }
+    const dayMinutes = is24x7
+      ? 1440
+      : Math.max(1, minutesOf(end) - minutesOf(start));
+
+    const minutes = {} as Record<(typeof MILESTONES)[number], number>;
+    for (const m of MILESTONES) {
+      const value = Number(formData.get(`${p}_${m}_value`));
+      const unit = formData.get(`${p}_${m}_unit`) === "days" ? "days" : "hours";
+      if (!Number.isFinite(value) || value <= 0) {
+        err(`${p}_${m}`, `${MILESTONE_LABEL[m]}: enter a number above 0.`);
+        continue;
+      }
+      minutes[m] = Math.round(
+        unit === "days" ? value * dayMinutes : value * 60,
+      );
+      if (minutes[m] > 525600)
+        err(`${p}_${m}`, `${MILESTONE_LABEL[m]}: too long (max 1 year).`);
+    }
+    if (minutes.response > minutes.initial || minutes.initial > minutes.final) {
+      err(
+        `${p}_final`,
+        "Durations should increase: Response ≤ Initial ≤ Final resolution.",
+      );
+    }
+    return {
+      priority: p,
+      response_minutes: minutes.response,
+      initial_minutes: minutes.initial,
+      final_minutes: minutes.final,
+      target_hours: Math.min(
+        8760,
+        Math.round((minutes.final / 60) * 100) / 100,
+      ),
+      support_24x7: is24x7,
+      support_days: is24x7 ? [0, 1, 2, 3, 4, 5, 6] : days,
+      support_start: is24x7 ? "00:00" : start,
+      support_end: is24x7 ? "23:59" : end,
+    };
+  });
+
+  // --- General --------------------------------------------------------------
+  const parsed = generalSchema.safeParse({
     due_soon_percent: formData.get("due_soon_percent"),
     email_default_priority: formData.get("email_default_priority"),
     urgent_keywords: list(formData.get("urgent_keywords")),
@@ -267,22 +333,32 @@ export async function saveSettings(
       "max_tickets_per_sender_per_hour",
     ),
     auto_assign_sources: formData.getAll("auto_assign_sources"),
+    sla_timezone: formData.get("sla_timezone"),
   });
   if (!parsed.success) {
-    const fe = z.flattenError(parsed.error).fieldErrors as Record<
-      string,
-      string[] | undefined
-    >;
-    return { error: "Please fix the highlighted fields.", fieldErrors: fe };
+    Object.assign(
+      fieldErrors,
+      z.flattenError(parsed.error).fieldErrors as Record<string, string[]>,
+    );
+  } else {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: parsed.data.sla_timezone });
+    } catch {
+      err("sla_timezone", "Unknown time zone (e.g. Asia/Singapore).");
+    }
+  }
+  if (Object.keys(fieldErrors).length || !parsed.success) {
+    return { error: "Please fix the highlighted fields.", fieldErrors };
   }
   const v = parsed.data;
   const supabase = await createClient();
 
-  for (const p of ["P0", "P1", "P2"] as const) {
+  for (const row of sla) {
+    const { priority, ...values } = row;
     const { error } = await supabase
       .from("priority_settings")
-      .update({ target_hours: v[p], updated_by: me.id })
-      .eq("priority", p);
+      .update({ ...values, updated_by: me.id })
+      .eq("priority", priority);
     if (error) return { error: friendlyError(error) };
   }
 
@@ -295,6 +371,7 @@ export async function saveSettings(
       blocked_domains: [...new Set(v.blocked_domains)],
       max_tickets_per_sender_per_hour: v.max_tickets_per_sender_per_hour,
       auto_assign_sources: v.auto_assign_sources,
+      sla_timezone: v.sla_timezone,
       updated_by: me.id,
     })
     .eq("id", true);
@@ -303,6 +380,48 @@ export async function saveSettings(
   revalidatePath("/", "layout");
   return {
     success:
-      "Settings saved. New target times apply to tickets created from now on.",
+      "Settings saved. New SLA deadlines apply to tickets created from now on.",
   };
+}
+
+// ---------------------------------------------------------------------------
+// Public holidays (skipped by the support-hours clock)
+// ---------------------------------------------------------------------------
+export async function addHoliday(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  await requireAdmin();
+  const parsed = z
+    .object({
+      holiday_date: z.iso.date("Choose a date."),
+      name: z.string().trim().max(100).default(""),
+    })
+    .safeParse({
+      holiday_date: formData.get("holiday_date"),
+      name: formData.get("name") ?? "",
+    });
+  if (!parsed.success)
+    return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("public_holidays")
+    .upsert(parsed.data, { onConflict: "holiday_date" });
+  if (error) return { error: friendlyError(error) };
+  revalidatePath("/admin/settings");
+  return { success: "Holiday saved." };
+}
+
+export async function deleteHoliday(date: string): Promise<ActionState> {
+  await requireAdmin();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Invalid date." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("public_holidays")
+    .delete()
+    .eq("holiday_date", date);
+  if (error) return { error: friendlyError(error) };
+  revalidatePath("/admin/settings");
+  return { success: "Holiday removed." };
 }

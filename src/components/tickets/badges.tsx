@@ -12,11 +12,12 @@ const badge =
 
 const PRIORITY_STYLES: Record<TicketPriority, string> = {
   P0: "bg-danger-600 text-white",
-  P1: "bg-brand-600 text-white",
-  P2: "bg-surface text-muted ring-1 ring-inset ring-line",
+  P1: "bg-orange-600 text-white",
+  P2: "bg-brand-600 text-white",
+  P3: "bg-surface text-muted ring-1 ring-inset ring-line",
 };
 
-/** P0 solid red · P1 solid blue · P2 grey outline. Always text + colour. */
+/** P0 Critical red · P1 Urgent orange · P2 Medium blue · P3 Low grey outline. Always text + colour. */
 export function PriorityBadge({
   priority,
   showLabel = false,

@@ -8,12 +8,13 @@ import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { SubmitButton } from "@/components/ui/submit-button";
 import {
   PRIORITIES,
+  PRIORITY_HINTS,
   PRIORITY_LABELS,
   ROLE_LABELS,
   STATUSES,
   STATUS_LABELS,
 } from "@/lib/labels";
-import { formatHours } from "@/lib/target-time";
+import type { SlaSummary } from "@/lib/sla";
 import { cn } from "@/lib/utils";
 import type { TicketPriority, TicketStatus } from "@/types/database";
 import type { SeriesOption, StaffOption } from "@/lib/data/tickets";
@@ -28,6 +29,7 @@ export type TicketFormValues = {
   is_recurring: boolean;
   target_overridden: boolean;
   target_at: string | null;
+  cc_emails: string[];
 };
 
 type Props = {
@@ -36,7 +38,8 @@ type Props = {
   isStaff: boolean;
   staff: StaffOption[];
   series: SeriesOption[];
-  priorityHours: Record<TicketPriority, number>;
+  /** SLA per priority (response / initial / final + support hours). */
+  sla: Record<TicketPriority, SlaSummary>;
   defaults?: Partial<TicketFormValues>;
   cancelHref: string;
 };
@@ -55,13 +58,13 @@ export function TicketForm({
   isStaff,
   staff,
   series,
-  priorityHours,
+  sla,
   defaults,
   cancelHref,
 }: Props) {
   const [state, formAction] = useActionState(action, initialActionState);
   const [priority, setPriority] = useState<TicketPriority>(
-    defaults?.priority ?? "P1",
+    defaults?.priority ?? "P2",
   );
   const [targetMode, setTargetMode] = useState<"default" | "custom">(
     defaults?.target_overridden ? "custom" : "default",
@@ -160,10 +163,16 @@ export function TicketForm({
               <Select
                 id="series_choice"
                 name="series_choice"
-                defaultValue={defaults?.series_id ?? "new"}
+                defaultValue={
+                  defaults?.series_id ??
+                  (mode === "edit" && defaults?.is_recurring ? "none" : "new")
+                }
               >
                 <option value="new">
                   ➕ New recurring issue (named after this ticket)
+                </option>
+                <option value="none">
+                  Not linked yet (just mark as recurring)
                 </option>
                 {series.map((s) => (
                   <option key={s.id} value={s.id}>
@@ -185,14 +194,14 @@ export function TicketForm({
       {(isStaff || mode === "create") && (
         <fieldset>
           <legend className="text-ink mb-1.5 block text-sm font-medium">
-            Priority
+            Priority (SLA level)
           </legend>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2">
             {PRIORITIES.map((p) => (
               <label
                 key={p}
                 className={cn(
-                  "flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors",
+                  "flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors",
                   priority === p
                     ? "border-brand-600 bg-brand-50 ring-brand-600 ring-1"
                     : "border-line hover:bg-page",
@@ -204,14 +213,20 @@ export function TicketForm({
                   value={p}
                   checked={priority === p}
                   onChange={() => setPriority(p)}
-                  className="accent-brand-600"
+                  className="accent-brand-600 mt-0.5"
                 />
                 <span>
                   <span className="font-semibold">{p}</span> ·{" "}
                   {PRIORITY_LABELS[p]}
                   <span className="text-muted block text-xs">
-                    Target {formatHours(priorityHours[p])}
+                    {PRIORITY_HINTS[p]}
                   </span>
+                  {sla[p] && (
+                    <span className="text-muted mt-1 block text-xs">
+                      Response {sla[p].response} · Resolve {sla[p].final} ·{" "}
+                      {sla[p].hours}
+                    </span>
+                  )}
                 </span>
               </label>
             ))}
@@ -264,7 +279,7 @@ export function TicketForm({
 
           <fieldset>
             <legend className="text-ink mb-1.5 block text-sm font-medium">
-              Target time
+              Final resolution target (SLA)
             </legend>
             <div className="space-y-2">
               <label className="flex items-center gap-2 text-sm">
@@ -276,9 +291,9 @@ export function TicketForm({
                   onChange={() => setTargetMode("default")}
                   className="accent-brand-600"
                 />
-                Default for {priority}: {formatHours(priorityHours[priority])}{" "}
-                from creation
-                <span className="text-muted">(paused while On Hold)</span>
+                SLA for {priority}: resolve within {sla[priority]?.final} (
+                {sla[priority]?.hours})
+                <span className="text-muted">— paused while On Hold</span>
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input
@@ -313,6 +328,23 @@ export function TicketForm({
           </fieldset>
         </>
       )}
+
+      <Field
+        label="CC — also keep these people updated (optional)"
+        htmlFor="cc_emails"
+        error={fe.cc_emails}
+        hint="Up to 10 email addresses, separated by commas. They'll get an email now and when the status changes, staff reply, or the ticket is resolved."
+      >
+        <Textarea
+          id="cc_emails"
+          name="cc_emails"
+          rows={2}
+          className="min-h-0"
+          placeholder="manager@company.com, it-lead@company.com"
+          defaultValue={defaults?.cc_emails?.join(", ")}
+          aria-invalid={Boolean(fe.cc_emails)}
+        />
+      </Field>
 
       <div className="border-line flex flex-wrap items-center gap-3 border-t pt-6">
         <SubmitButton pendingText={mode === "create" ? "Creating…" : "Saving…"}>

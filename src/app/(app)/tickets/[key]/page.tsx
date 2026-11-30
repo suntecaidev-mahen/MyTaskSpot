@@ -8,7 +8,11 @@ import {
   getDueSoonRatio,
   getStaffOptions,
   getTicketByKey,
+  getPrioritySettings,
 } from "@/lib/data/tickets";
+import { slaSummaries } from "@/lib/sla";
+import { SlaPanel } from "@/components/tickets/sla-panel";
+import { ISSUE_TYPE_LABEL } from "@/lib/labels";
 import {
   PRIORITIES,
   PRIORITY_LABELS,
@@ -72,14 +76,16 @@ export default async function TicketPage({
   const ticket = await getTicketByKey(key);
   if (!ticket) notFound();
 
-  const [staffOptions, ratio, comments, activity, attachments] =
+  const [staffOptions, ratio, comments, activity, attachments, priorities] =
     await Promise.all([
       staff ? getStaffOptions() : Promise.resolve([]),
       getDueSoonRatio(),
       getComments(ticket.id),
       getActivity(ticket.id),
       getAttachments(ticket.id),
+      getPrioritySettings(),
     ]);
+  const sla = slaSummaries(priorities)[ticket.priority];
   // eslint-disable-next-line react-hooks/purity -- server render time for the live countdown
   const serverNow = Date.now();
 
@@ -317,9 +323,63 @@ export default async function TicketPage({
           )}
 
           <Card>
+            <CardHeader
+              title="SLA"
+              description={`${ticket.priority} · ${
+                PRIORITY_LABELS[ticket.priority]
+              }`}
+            />
+            <CardBody className="py-1">
+              <SlaPanel
+                ticketId={ticket.id}
+                status={ticket.status}
+                serverNow={serverNow}
+                supportHours={sla?.hours ?? "—"}
+                canMarkWorkaround={
+                  staff &&
+                  ticket.status !== "resolved" &&
+                  ticket.status !== "closed"
+                }
+                response={{
+                  label: `Response (${sla?.response ?? "—"})`,
+                  meaning: "First reply from staff, or moved to In Progress",
+                  dueAt: ticket.response_due_at,
+                  metAt: ticket.first_response_at,
+                }}
+                initial={{
+                  label: `Initial resolution (${sla?.initial ?? "—"})`,
+                  meaning: "Workaround provided",
+                  dueAt: ticket.initial_due_at,
+                  metAt: ticket.workaround_at,
+                }}
+                final={{
+                  label: `Final resolution (${
+                    ticket.target_overridden ? "custom" : (sla?.final ?? "—")
+                  })`,
+                  meaning: "Ticket resolved",
+                  dueAt: ticket.target_at,
+                  metAt: ticket.resolved_at,
+                }}
+              />
+            </CardBody>
+          </Card>
+
+          <Card>
             <CardHeader title="Details" />
             <CardBody className="py-2">
               <dl className="divide-line divide-y">
+                <Meta label="Issue type">
+                  {ISSUE_TYPE_LABEL(ticket.is_recurring)}
+                </Meta>
+                {(ticket.cc_emails ?? []).length > 0 && (
+                  <Meta label="CC">
+                    {(ticket.cc_emails ?? []).map((e) => (
+                      <span key={e} className="block font-normal break-all">
+                        {e}
+                      </span>
+                    ))}
+                  </Meta>
+                )}
                 {!staff && (
                   <Meta label="Assignee">
                     {ticket.assignee_name ?? "Not yet assigned"}

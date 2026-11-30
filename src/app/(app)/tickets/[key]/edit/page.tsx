@@ -10,7 +10,7 @@ import {
 } from "@/lib/data/tickets";
 import { Card, CardBody, PageHeader } from "@/components/ui/card";
 import { TicketForm } from "@/components/tickets/ticket-form";
-import type { TicketPriority } from "@/types/database";
+import { slaSummaries } from "@/lib/sla";
 
 export async function generateMetadata({
   params,
@@ -38,9 +38,6 @@ export default async function EditTicketPage({
     staff ? getSeriesOptions() : Promise.resolve([]),
     getPrioritySettings(),
   ]);
-  const priorityHours = Object.fromEntries(
-    priorities.map((p) => [p.priority, Number(p.target_hours)]),
-  ) as Record<TicketPriority, number>;
 
   // Keep the ticket's current (possibly inactive) series selectable
   if (
@@ -68,7 +65,7 @@ export default async function EditTicketPage({
             isStaff={staff}
             staff={staffOptions}
             series={seriesOptions}
-            priorityHours={priorityHours}
+            sla={slaSummaries(priorities)}
             defaults={{
               title: ticket.title,
               description: ticket.description,
@@ -79,6 +76,7 @@ export default async function EditTicketPage({
               is_recurring: ticket.is_recurring,
               target_overridden: ticket.target_overridden,
               target_at: ticket.target_at,
+              cc_emails: ticket.cc_emails,
             }}
             cancelHref={`/tickets/${ticket.ticket_key}`}
           />

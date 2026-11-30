@@ -223,13 +223,17 @@ export async function dispatchPendingEmails(): Promise<DispatchResult> {
     const contact = row.recipient_contact_id
       ? contactMap.get(row.recipient_contact_id)
       : undefined;
-    const toClient = Boolean(contact) || profile?.role === "requester";
     const payload = (row.payload ?? {}) as {
       comment_id?: string;
       old_status?: string;
       new_status?: string;
       on_create?: boolean;
+      watcher?: boolean;
     };
+    // CC watchers are treated like clients (no sign-in link, client wording).
+    const isWatcher = payload.watcher === true;
+    const toClient =
+      isWatcher || Boolean(contact) || profile?.role === "requester";
     const c = payload.comment_id
       ? commentMap.get(payload.comment_id)
       : undefined;
@@ -248,8 +252,8 @@ export async function dispatchPendingEmails(): Promise<DispatchResult> {
       event: row.event as EmailEvent,
       ticket,
       toClient,
-      canSignIn: !contact,
-      recipientName: contact?.name || profile?.full_name || "",
+      canSignIn: !contact && !isWatcher,
+      recipientName: isWatcher ? "" : contact?.name || profile?.full_name || "",
       appUrl: publicEnv.appUrl,
       timeZone: cfg.timeZone,
       payload,

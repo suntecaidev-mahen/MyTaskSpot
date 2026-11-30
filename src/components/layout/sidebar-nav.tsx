@@ -10,6 +10,7 @@ import {
   Users,
   Settings,
   Mail,
+  FileBarChart,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -24,6 +25,7 @@ const ICONS: Record<NavIconName, LucideIcon> = {
   users: Users,
   settings: Settings,
   mail: Mail,
+  report: FileBarChart,
   profile: UserRound,
 };
 

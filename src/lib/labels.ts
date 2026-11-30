@@ -12,12 +12,24 @@ export const ROLE_LABELS: Record<UserRole, string> = {
 };
 
 export const PRIORITY_LABELS: Record<TicketPriority, string> = {
-  P0: "High",
-  P1: "Medium",
-  P2: "Low",
+  P0: "Critical",
+  P1: "Urgent",
+  P2: "Medium",
+  P3: "Low",
 };
 
-export const PRIORITIES: TicketPriority[] = ["P0", "P1", "P2"];
+/** One-line meaning of each level (from the SLA). */
+export const PRIORITY_HINTS: Record<TicketPriority, string> = {
+  P0: "Business/operations down, no workaround",
+  P1: "Major function severely impaired, workaround available",
+  P2: "Partial, non-critical loss of function",
+  P3: "Cosmetic / few users affected, workaround available",
+};
+
+export const PRIORITIES: TicketPriority[] = ["P0", "P1", "P2", "P3"];
+
+export const ISSUE_TYPE_LABEL = (isRecurring: boolean) =>
+  isRecurring ? "Recurring" : "First time";
 
 export const STATUS_LABELS: Record<TicketStatus, string> = {
   open: "Open",

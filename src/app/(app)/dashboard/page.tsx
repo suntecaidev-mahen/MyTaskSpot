@@ -36,8 +36,9 @@ export const metadata: Metadata = { title: "Dashboard" };
 
 const PRIORITY_BAR: Record<string, string> = {
   P0: "bg-danger-600",
-  P1: "bg-brand-600",
-  P2: "bg-slate-400",
+  P1: "bg-orange-600",
+  P2: "bg-brand-600",
+  P3: "bg-slate-400",
 };
 const STATUS_BAR: Record<string, string> = {
   open: "bg-brand-600",

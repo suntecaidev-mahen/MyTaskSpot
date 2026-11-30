@@ -11,7 +11,9 @@ import type { Database, TicketInsert } from "@/types/database";
 type TicketUpdate = Database["public"]["Tables"]["tickets"]["Update"];
 import type { ActionState } from "./types";
 
-const priority = z.enum(["P0", "P1", "P2"], { message: "Choose a priority." });
+const priority = z.enum(["P0", "P1", "P2", "P3"], {
+  message: "Choose a priority.",
+});
 const status = z.enum(["open", "in_progress", "on_hold", "resolved", "closed"]);
 const optionalId = z
   .union([z.literal(""), z.guid()])
@@ -28,13 +30,32 @@ const baseSchema = z.object({
   priority,
   /** "first_time" (default) or "recurring" */
   issue_type: z.enum(["first_time", "recurring"]).default("first_time"),
+  /** CC watchers: comma/semicolon/newline separated emails */
+  cc_emails: z
+    .string()
+    .default("")
+    .transform((s) => [
+      ...new Set(
+        s
+          .split(/[\s,;]+/)
+          .map((e) => e.trim().toLowerCase())
+          .filter(Boolean),
+      ),
+    ])
+    .pipe(
+      z
+        .array(z.email("One of the CC addresses isn't a valid email."))
+        .max(10, "Up to 10 CC addresses."),
+    ),
 });
 
 const staffSchema = baseSchema.extend({
   status: status.default("open"),
   assignee_id: optionalId,
-  /** When recurring: an existing issue_series id, or "new" to create one. */
-  series_choice: z.union([z.literal("new"), z.guid()]).default("new"),
+  /** When recurring: an existing issue_series id, "new" to create one, or "none" (flag only). */
+  series_choice: z
+    .union([z.literal("new"), z.literal("none"), z.guid()])
+    .default("new"),
   target_mode: z.enum(["default", "custom"]).default("default"),
   target_at: z.string().optional(),
 });
@@ -55,6 +76,9 @@ async function resolveIssueType(
 > {
   if (v.issue_type === "first_time") {
     return { series_id: null, is_recurring: false };
+  }
+  if (v.series_choice === "none") {
+    return { series_id: null, is_recurring: true };
   }
   if (v.series_choice !== "new") {
     return { series_id: v.series_choice, is_recurring: true };
@@ -87,6 +111,7 @@ function readForm(formData: FormData) {
     series_choice: get("series_choice") || undefined,
     target_mode: get("target_mode") || undefined,
     target_at: get("target_at"),
+    cc_emails: get("cc_emails") ?? "",
   };
 }
 
@@ -131,6 +156,7 @@ export async function createTicket(
       status: v.status,
       assignee_id: v.assignee_id,
       ...issue,
+      cc_emails: v.cc_emails,
       reporter_id: user.id,
       ...(target ? { target_at: target } : {}),
     };
@@ -191,6 +217,7 @@ export async function updateTicket(
       status: v.status,
       assignee_id: v.assignee_id,
       ...issue,
+      cc_emails: v.cc_emails,
     };
     if (v.target_mode === "custom") {
       const t = parseCustomTarget(v.target_at);
@@ -203,7 +230,7 @@ export async function updateTicket(
     }
   } else {
     const parsed = baseSchema
-      .pick({ title: true, description: true })
+      .pick({ title: true, description: true, cc_emails: true })
       .safeParse(raw);
     if (!parsed.success)
       return { fieldErrors: z.flattenError(parsed.error).fieldErrors };
@@ -261,6 +288,25 @@ export async function quickUpdateTicket(
   revalidatePath("/tickets", "layout");
   revalidatePath("/dashboard");
   return { success: "Saved." };
+}
+
+/** SLA "Initial resolution": staff mark that a workaround has been provided. */
+export async function markWorkaround(ticketId: string): Promise<ActionState> {
+  const user = await requireUser();
+  if (!isStaff(user.role))
+    return { error: "You don't have permission to do that." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tickets")
+    .update({ workaround_at: new Date().toISOString() })
+    .eq("id", ticketId)
+    .is("workaround_at", null)
+    .select("id");
+  if (error) return { error: friendlyError(error) };
+  if (!data?.length) return { error: "Already marked." };
+  revalidatePath("/tickets", "layout");
+  revalidatePath("/dashboard");
+  return { success: "Workaround recorded." };
 }
 
 export async function deleteTicket(ticketId: string): Promise<ActionState> {

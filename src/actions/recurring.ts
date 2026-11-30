@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/utils";
 import type { ActionState } from "./types";
 
-const priority = z.enum(["P0", "P1", "P2"]);
+const priority = z.enum(["P0", "P1", "P2", "P3"]);
 const optionalId = z
   .union([z.literal(""), z.guid()])
   .optional()

@@ -7,7 +7,7 @@ import type {
 } from "@/types/database";
 
 const EMPTY: DashboardStats = {
-  by_priority: { P0: 0, P1: 0, P2: 0 },
+  by_priority: { P0: 0, P1: 0, P2: 0, P3: 0 },
   by_status: { open: 0, in_progress: 0, on_hold: 0, resolved: 0, closed: 0 },
   overdue: 0,
   due_soon: 0,

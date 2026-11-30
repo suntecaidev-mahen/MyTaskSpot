@@ -12,7 +12,8 @@ export type EmailEvent =
   | "public_reply"
   | "client_reply"
   | "due_soon"
-  | "overdue";
+  | "overdue"
+  | "watcher_added";
 
 export type TemplateInput = {
   event: EmailEvent;
@@ -24,7 +25,13 @@ export type TemplateInput = {
   recipientName: string;
   appUrl: string;
   timeZone: string;
-  payload: { old_status?: string; new_status?: string; on_create?: boolean };
+  payload: {
+    old_status?: string;
+    new_status?: string;
+    on_create?: boolean;
+    /** recipient is a CC watcher */
+    watcher?: boolean;
+  };
   comment?: { body: string; authorName: string } | null;
 };
 
@@ -158,6 +165,22 @@ export function renderEmail(input: TemplateInput): RenderedEmail {
   };
 
   switch (event) {
+    case "watcher_added":
+      subject = `${tag} You've been copied: ${t.title}`;
+      heading = `You've been copied on ${key}`;
+      paragraphs = [
+        `Hello,`,
+        `${requesterOf(t)} added you to this ticket so you can follow its progress. You'll get an email when the status changes, when our team replies and when it's resolved.`,
+      ];
+      quote = t.description ? excerpt(t.description) : undefined;
+      details = [
+        ["Reference", key],
+        ["Subject", t.title],
+        ["Priority", `${t.priority} · ${PRIORITY_LABELS[t.priority]}`],
+        ["Status", STATUS_LABELS[t.status]],
+      ];
+      break;
+
     case "acknowledgement":
       subject = `${tag} ${t.title}`;
       heading = "We've received your request";

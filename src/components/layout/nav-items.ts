@@ -8,6 +8,7 @@ export type NavIconName =
   | "users"
   | "settings"
   | "mail"
+  | "report"
   | "profile";
 
 export type NavItem = {
@@ -35,6 +36,7 @@ const SECTIONS: NavSection[] = [
         icon: "recurring",
         roles: STAFF,
       },
+      { href: "/reports", label: "Reports", icon: "report", roles: ALL },
     ],
   },
   {
