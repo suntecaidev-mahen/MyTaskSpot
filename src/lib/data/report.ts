@@ -10,6 +10,8 @@ import {
 import type { TicketPriority, TicketStatus } from "@/types/database";
 
 export type ReportFilters = {
+  /** words the ticket title must contain ("" = any) */
+  title: string;
   issueType: "" | "first_time" | "recurring";
   /** YYYY-MM-DD in the SLA time zone (inclusive) */
   from: string;
@@ -55,6 +57,7 @@ export function parseReportFilters(
   const status = first(sp.status);
   const priority = first(sp.priority);
   return {
+    title: first(sp.title).replace(/\s+/g, " ").trim().slice(0, 100),
     issueType:
       issueType === "first_time" || issueType === "recurring" ? issueType : "",
     from: isDate(first(sp.from)) ? first(sp.from) : "",
@@ -73,6 +76,7 @@ export function parseReportFilters(
 
 export function reportQueryString(f: ReportFilters) {
   const p = new URLSearchParams();
+  if (f.title) p.set("title", f.title);
   if (f.issueType) p.set("issue_type", f.issueType);
   if (f.from) p.set("from", f.from);
   if (f.to) p.set("to", f.to);
@@ -128,6 +132,7 @@ export function formatInZone(iso: string | null, timeZone: string) {
 
 export function describeFilters(f: ReportFilters) {
   const bits = [
+    ...(f.title ? [`Title contains: "${f.title}"`] : []),
     `Issue type: ${f.issueType ? ISSUE_TYPE_LABEL(f.issueType === "recurring") : "All"}`,
     `Created: ${f.from || "any"} to ${f.to || "any"}`,
     `Status: ${
@@ -161,6 +166,11 @@ export async function fetchReport(filters: ReportFilters, limit: number) {
       { count: "exact" },
     );
 
+  if (filters.title) {
+    // "contains" match, case-insensitive; wildcard characters are taken literally
+    const safe = filters.title.replace(/[\\%_*]/g, (c) => (c === "*" ? " " : `\\${c}`)).trim();
+    if (safe) q = q.ilike("title", `%${safe}%`);
+  }
   if (filters.issueType)
     q = q.eq("is_recurring", filters.issueType === "recurring");
   if (filters.from)

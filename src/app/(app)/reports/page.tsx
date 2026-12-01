@@ -67,8 +67,19 @@ export default async function ReportsPage({
         <CardBody>
           <form
             method="get"
-            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end"
+            className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7 lg:items-end"
           >
+            <label className="text-sm">
+              <span className="text-ink mb-1 block font-medium">Title</span>
+              <input
+                type="search"
+                name="title"
+                defaultValue={filters.title}
+                maxLength={100}
+                placeholder="e.g. OTP"
+                className={control}
+              />
+            </label>
             <label className="text-sm">
               <span className="text-ink mb-1 block font-medium">
                 Issue type
