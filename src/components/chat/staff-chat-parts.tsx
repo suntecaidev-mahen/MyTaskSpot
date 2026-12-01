@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Headset, Lock, LogOut, SendHorizontal } from "lucide-react";
 import { addComment } from "@/actions/comments";
 import { claimChat, endChat, markChatRead } from "@/actions/chats";
+import { quickUpdateTicket } from "@/actions/tickets";
 import { initialActionState } from "@/actions/types";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +27,87 @@ export function MarkChatRead({ sessionId, latest }: { sessionId: string; latest:
     void markChatRead(sessionId);
   }, [sessionId, latest]);
   return null;
+}
+
+/** Compact "Owner" picker for the chat header: hand the chat to another CS agent. */
+export function ChatAssignSelect({
+  ticketId,
+  value,
+  currentName,
+  staff,
+}: {
+  ticketId: string;
+  value: string;
+  currentName: string | null;
+  staff: { id: string; name: string; level: string; away: boolean }[];
+}) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [current, setCurrent] = useState(value);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [last, setLast] = useState(value);
+  if (value !== last) {
+    setLast(value);
+    setCurrent(value);
+  }
+
+  const known = staff.some((s) => s.id === value);
+  const teams = [...new Set(staff.map((s) => s.level))].sort();
+
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <label htmlFor={`assign-${ticketId}`} className="text-muted">
+        Owner:
+      </label>
+      <select
+        id={`assign-${ticketId}`}
+        value={current}
+        disabled={pending}
+        onChange={(e) => {
+          const next = e.target.value;
+          const before = current;
+          setCurrent(next);
+          setMsg(null);
+          start(async () => {
+            const fd = new FormData();
+            fd.set("field", "assignee_id");
+            fd.set("value", next);
+            const res = await quickUpdateTicket(ticketId, fd);
+            if (res.error) {
+              setCurrent(before);
+              setMsg({ ok: false, text: res.error });
+            } else {
+              const who = staff.find((s) => s.id === next)?.name;
+              setMsg({ ok: true, text: who ? `Assigned to ${who}` : "Unassigned" });
+              router.refresh();
+            }
+          });
+        }}
+        className="text-ink focus:border-brand-600 focus:ring-brand-100 h-7 max-w-48 rounded-lg border border-slate-200 bg-white pr-7 pl-2 text-xs font-semibold focus:ring-2 focus:outline-none disabled:opacity-60"
+      >
+        <option value="">Unassigned (waiting)</option>
+        {!known && value && <option value={value}>{currentName ?? "Former user"}</option>}
+        {teams.map((t) => (
+          <optgroup key={t} label={`${t} team`}>
+            {staff
+              .filter((s) => s.level === t)
+              .map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                  {s.away ? " (away)" : ""}
+                </option>
+              ))}
+          </optgroup>
+        ))}
+      </select>
+      {pending && <span className="text-muted">Saving…</span>}
+      {msg && (
+        <span className={msg.ok ? "font-medium text-green-700" : "font-medium text-red-600"}>
+          {msg.text}
+        </span>
+      )}
+    </span>
+  );
 }
 
 /** Take a waiting (unassigned) chat. First one wins. */

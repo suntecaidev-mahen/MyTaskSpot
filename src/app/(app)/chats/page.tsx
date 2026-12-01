@@ -6,6 +6,7 @@ import { ArrowLeft, CreditCard, ExternalLink, Lock, Mail, MessagesSquare } from 
 import { isStaff, requireUser } from "@/lib/auth";
 import { listChats } from "@/lib/data/chats";
 import { getAttachments, getComments } from "@/lib/data/comments";
+import { getStaffOptions } from "@/lib/data/tickets";
 import { Alert } from "@/components/ui/alert";
 import { PageHeader } from "@/components/ui/card";
 import { LocalTime } from "@/components/ui/local-time";
@@ -14,6 +15,7 @@ import { LevelBadge, PriorityBadge, StatusBadge } from "@/components/tickets/bad
 import {
   ChatReplyBox,
   EndChatButton,
+  ChatAssignSelect,
   LiveRefresh,
   MarkChatRead,
   PickUpButton,
@@ -43,9 +45,13 @@ export default async function ChatsPage({ searchParams }: PageProps<"/chats">) {
     status === "open" && now - Date.parse(seen) < 60_000;
 
   const selected = chats.find((c) => c.ticket_id === selectedId) ?? null;
-  const [comments, attachments] = selected
-    ? await Promise.all([getComments(selected.ticket_id), getAttachments(selected.ticket_id)])
-    : [[], []];
+  const [comments, attachments, staffOptions] = selected
+    ? await Promise.all([
+        getComments(selected.ticket_id),
+        getAttachments(selected.ticket_id),
+        getStaffOptions(),
+      ])
+    : [[], [], []];
   const latestMember =
     selected?.member_last_message_at ?? "";
 
@@ -230,9 +236,17 @@ export default async function ChatsPage({ searchParams }: PageProps<"/chats">) {
                     <PriorityBadge priority={selected.ticket.priority} showLabel />
                     <StatusBadge status={selected.ticket.status} />
                     <LevelBadge level={selected.ticket.support_level} showTeam />
-                    <span className="text-muted">
-                      Owner: <strong className="text-ink">{selected.ticket.assignee_name ?? "Unassigned"}</strong>
-                    </span>
+                    <ChatAssignSelect
+                      ticketId={selected.ticket_id}
+                      value={selected.ticket.assignee_id ?? ""}
+                      currentName={selected.ticket.assignee_name}
+                      staff={staffOptions.map((s) => ({
+                        id: s.id,
+                        name: s.full_name || s.email,
+                        level: s.role === "admin" ? "Admin" : (s.support_level ?? "L1"),
+                        away: s.role === "agent" && !s.is_available,
+                      }))}
+                    />
                     <span className="ml-auto flex items-center gap-2">
                       {!selected.ticket.assignee_id &&
                         selected.ticket.status !== "resolved" &&
