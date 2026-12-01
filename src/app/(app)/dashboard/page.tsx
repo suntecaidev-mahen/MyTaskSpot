@@ -118,6 +118,14 @@ export default async function DashboardPage({
                 ? `${activeTotal} active ${activeTotal === 1 ? "ticket" : "tickets"} across the team. ${stats.overdue > 0 ? `${stats.overdue} need attention now.` : "Nothing is overdue."}`
                 : `You have ${activeTotal} active ${activeTotal === 1 ? "ticket" : "tickets"}.`}
             </p>
+            {!user.hasName && (
+              <Link
+                href="/profile"
+                className="mt-2 inline-block text-xs font-medium text-blue-100 underline underline-offset-2 hover:text-white"
+              >
+                Add your name in Profile so colleagues see it instead of your email
+              </Link>
+            )}
             <div className="mt-5 flex flex-wrap gap-3">
               <Link
                 href="/tickets/new"

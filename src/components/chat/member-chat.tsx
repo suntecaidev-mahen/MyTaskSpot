@@ -159,7 +159,9 @@ export function MemberChat({ embed = false }: { embed?: boolean }) {
         />
         <div className="relative flex items-center gap-3">
           <span className="relative">
-            <LogoMark className="size-10" />
+            <span className="flex size-11 items-center justify-center rounded-2xl bg-white shadow-md">
+              <LogoMark className="size-8" />
+            </span>
             <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-emerald-400 ring-2 ring-white" />
           </span>
           <div className="min-w-0">

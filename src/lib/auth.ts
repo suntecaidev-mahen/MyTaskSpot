@@ -7,11 +7,26 @@ import type { UserRole } from "@/types/database";
 export type CurrentUser = {
   id: string;
   email: string;
+  /** Profile name, or a friendly name made from the email ("mahendran.apmi@…" → "Mahendran Apmi"). */
   fullName: string;
+  /** false = no name saved on the profile yet */
+  hasName: boolean;
   role: UserRole;
   isActive: boolean;
   isAvailable: boolean;
 };
+
+/** "mahendran.apmi@gmail.com" → "Mahendran Apmi" (used until a name is saved). */
+export function nameFromEmail(email: string) {
+  const local = email.split("@")[0] ?? "";
+  const words = local
+    .split(/[._\-+]+/)
+    .map((w) => w.replace(/\d+/g, ""))
+    .filter(Boolean)
+    .slice(0, 3);
+  if (!words.length) return email;
+  return words.map((w) => w[0].toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+}
 
 /**
  * The signed-in user with their MyTaskSpot profile, or null.
@@ -34,7 +49,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   return {
     id: profile.id,
     email: profile.email,
-    fullName: profile.full_name || profile.email,
+    fullName: profile.full_name.trim() || nameFromEmail(profile.email),
+    hasName: Boolean(profile.full_name.trim()),
     role: profile.role,
     isActive: profile.is_active,
     isAvailable: profile.is_available,

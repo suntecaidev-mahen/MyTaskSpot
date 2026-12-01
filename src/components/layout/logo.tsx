@@ -4,7 +4,7 @@ import { clsx } from "clsx";
 type LogoProps = {
   href?: string;
   size?: "sm" | "md" | "lg";
-  /** "light" = white text, for dark/gradient backgrounds. */
+  /** "light" = for dark / gradient backgrounds. */
   tone?: "dark" | "light";
   className?: string;
 };
@@ -12,10 +12,13 @@ type LogoProps = {
 const sizes = {
   sm: { text: "text-lg", mark: "size-7" },
   md: { text: "text-xl", mark: "size-8" },
-  lg: { text: "text-3xl", mark: "size-11" },
+  lg: { text: "text-3xl", mark: "size-12" },
 } as const;
 
-/** Colourful ticket mark + text logo ("My" blue, "TaskSpot" ink, red dot). */
+/**
+ * MyTaskSpot logo: a map pin (the "Spot") holding a tick (the "Task"),
+ * followed by the wordmark My·Task·Spot.
+ */
 export function Logo({
   href = "/",
   size = "md",
@@ -23,61 +26,75 @@ export function Logo({
   className,
 }: LogoProps) {
   const s = sizes[size];
+  const light = tone === "light";
   return (
     <Link
       href={href}
       aria-label="MyTaskSpot home"
-      className={clsx(
-        "inline-flex items-center gap-2 font-bold tracking-tight",
-        s.text,
-        className,
-      )}
+      className={clsx("inline-flex items-center gap-2", s.text, className)}
     >
-      <LogoMark className={s.mark} />
-      <span className="inline-flex items-baseline">
-        <span className={tone === "light" ? "text-sky-300" : "text-brand-600"}>
+      <LogoMark className={s.mark} tone={tone} />
+      <span className="leading-none tracking-tight">
+        <span
+          className={clsx(
+            "font-semibold",
+            light ? "text-sky-200" : "text-brand-600",
+          )}
+        >
           My
         </span>
-        <span className={tone === "light" ? "text-white" : "text-ink"}>
-          TaskSpot
+        <span className={clsx("font-extrabold", light ? "text-white" : "text-ink")}>
+          Task
         </span>
         <span
-          aria-hidden="true"
-          className="bg-danger-600 ml-0.5 inline-block size-1.5 rounded-full"
-        />
+          className={clsx(
+            "bg-clip-text font-extrabold text-transparent",
+            light
+              ? "bg-gradient-to-r from-sky-300 to-fuchsia-300"
+              : "bg-gradient-to-r from-blue-600 to-violet-600",
+          )}
+        >
+          Spot
+        </span>
       </span>
     </Link>
   );
 }
 
-/** Square app icon: a ticket with a tick on a blue → violet gradient. */
-export function LogoMark({ className }: { className?: string }) {
+/** The pin + tick icon on its own (also used as the browser tab icon). */
+export function LogoMark({
+  className,
+  tone = "dark",
+}: {
+  className?: string;
+  tone?: "dark" | "light";
+}) {
+  const id = `mts-pin-${tone}`;
   return (
-    <svg
-      viewBox="0 0 32 32"
-      aria-hidden="true"
-      className={clsx("shrink-0 drop-shadow-sm", className)}
-    >
+    <svg viewBox="0 0 32 32" aria-hidden="true" className={clsx("shrink-0", className)}>
       <defs>
-        <linearGradient id="mts-mark" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2563eb" />
-          <stop offset="1" stopColor="#7c3aed" />
+        <linearGradient id={id} x1="0.15" y1="0" x2="0.85" y2="1">
+          <stop offset="0" stopColor={tone === "light" ? "#60a5fa" : "#2563eb"} />
+          <stop offset="1" stopColor={tone === "light" ? "#a78bfa" : "#7c3aed"} />
         </linearGradient>
       </defs>
-      <rect width="32" height="32" rx="8" fill="url(#mts-mark)" />
+      {/* the "spot" on the ground */}
+      <ellipse cx="16" cy="29.6" rx="4.2" ry="1.4" fill="#ef4444" />
+      {/* pin */}
       <path
-        d="M8 10h16a1.5 1.5 0 0 1 1.5 1.5v2.5a2 2 0 0 0 0 4v2.5A1.5 1.5 0 0 1 24 22H8a1.5 1.5 0 0 1-1.5-1.5V18a2 2 0 0 0 0-4v-2.5A1.5 1.5 0 0 1 8 10z"
-        fill="#fff"
+        d="M16 1.8C9.9 1.8 5.2 6.5 5.2 12.5c0 7.7 9 15.3 9.9 16a1.4 1.4 0 0 0 1.8 0c.9-.7 9.9-8.3 9.9-16C26.8 6.5 22.1 1.8 16 1.8z"
+        fill={`url(#${id})`}
       />
+      {/* white disc + tick */}
+      <circle cx="16" cy="12.6" r="6.6" fill="#fff" />
       <path
-        d="M12 16.2l2.6 2.6 5.4-5.6"
-        stroke="#2563eb"
-        strokeWidth="2.2"
+        d="M12.7 12.8l2.4 2.4 4.3-4.6"
         fill="none"
+        stroke={tone === "light" ? "#4f46e5" : "#2563eb"}
+        strokeWidth="2.4"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="25" cy="7" r="3" fill="#ef4444" stroke="#fff" strokeWidth="1.2" />
     </svg>
   );
 }

@@ -32,7 +32,7 @@ export default async function ProfilePage() {
           />
           <CardBody>
             <NameForm
-              defaultName={user.fullName === user.email ? "" : user.fullName}
+              defaultName={user.hasName ? user.fullName : ""}
             />
           </CardBody>
         </Card>

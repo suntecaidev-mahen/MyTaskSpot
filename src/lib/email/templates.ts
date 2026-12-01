@@ -101,7 +101,7 @@ function layout(opts: {
 <span style="display:none;max-height:0;overflow:hidden">${esc(opts.preheader)}</span>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px">
-<tr><td style="padding:20px 24px;border-bottom:1px solid #e2e8f0;font-size:18px;font-weight:700"><span style="color:#2563eb">My</span><span style="color:#0f172a">TaskSpot</span><span style="color:#dc2626">.</span></td></tr>
+<tr><td style="padding:20px 24px;border-bottom:1px solid #e2e8f0;font-size:18px;font-weight:700"><span style="color:#2563eb;font-weight:600">My</span><span style="color:#0f172a;font-weight:800">Task</span><span style="color:#7c3aed;font-weight:800">Spot</span></td></tr>
 <tr><td style="padding:24px;color:#0f172a;font-size:15px;line-height:1.55">
 <h1 style="margin:0 0 12px;font-size:18px">${esc(opts.heading)}</h1>
 ${opts.paragraphs.map((p) => `<p style="margin:0 0 12px">${esc(p)}</p>`).join("")}
