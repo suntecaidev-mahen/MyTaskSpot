@@ -59,7 +59,11 @@ export function CommentItem({
 
   return (
     <li className="flex gap-3">
-      <Avatar name={comment.authorName} className="mt-0.5 size-8 text-xs" />
+      <Avatar
+        name={comment.authorName}
+        avatar={comment.authorAvatar}
+        className="mt-0.5 size-8 text-xs"
+      />
       <div
         className={cn(
           "min-w-0 flex-1 rounded-lg border px-4 py-3",

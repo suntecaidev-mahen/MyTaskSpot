@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { UserRole } from "@/types/database";
+import type { AvatarStyle, UserRole } from "@/types/database";
 
 export type CurrentUser = {
   id: string;
@@ -11,6 +11,8 @@ export type CurrentUser = {
   fullName: string;
   /** false = no name saved on the profile yet */
   hasName: boolean;
+  /** Profile picture choice (013); "initials" until chosen */
+  avatar: AvatarStyle;
   role: UserRole;
   isActive: boolean;
   isAvailable: boolean;
@@ -40,7 +42,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("id, email, full_name, role, is_active, is_available")
+    // "*" so this keeps working whether or not 013 (avatar) has been run
+    .select("*")
     .eq("id", userId)
     .maybeSingle();
 
@@ -51,6 +54,7 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     email: profile.email,
     fullName: profile.full_name.trim() || nameFromEmail(profile.email),
     hasName: Boolean(profile.full_name.trim()),
+    avatar: profile.avatar ?? "initials",
     role: profile.role,
     isActive: profile.is_active,
     isAvailable: profile.is_available,

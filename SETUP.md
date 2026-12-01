@@ -76,8 +76,9 @@ open the file in VS Code → select all (**Ctrl+A**) → copy (**Ctrl+C**) → i
 | 10    | `010_sla_watchers.sql`       | SLA: P0 Critical · P1 Urgent · P2 Medium · P3 Low, response / initial / final deadlines, support hours, holidays; CC watchers.          |
 | 11    | `011_support_levels.sql`     | Support levels: L1 Customer Service → L2 Digital & Application → L3 Backend Development, escalation with handover note, Support board. |
 | 12    | `012_live_chat.sql`          | Live chat for members: chat creates a ticket (name, loyalty card, email), screenshots/videos up to 20 MB, Live chats inbox.             |
+| 13    | `013_avatar.sql`             | Profile picture choice (Man / Woman / Initials) on the Profile page.                                                                   |
 
-> **All files are required** (except 006). Run 001 → 012 in order; 007 and 008 are harmless to run even on a new setup.
+> **All files are required** (except 006). Run 001 → 013 in order; 007 and 008 are harmless to run even on a new setup.
 
 ### Before running `005_cron_jobs.sql`
 

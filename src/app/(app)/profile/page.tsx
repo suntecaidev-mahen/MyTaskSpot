@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Card, CardBody, CardHeader, PageHeader } from "@/components/ui/card";
 import { SetPasswordForm } from "@/components/auth/set-password-form";
 import { NameForm } from "./name-form";
+import { AvatarPicker } from "./avatar-picker";
 import { PreferencesForm } from "./preferences-form";
 
 export const metadata: Metadata = { title: "My profile" };
@@ -25,6 +26,15 @@ export default async function ProfilePage() {
         description={`${user.email} · ${ROLE_LABELS[user.role]}`}
       />
       <div className="grid max-w-2xl gap-6">
+        <Card>
+          <CardHeader
+            title="Profile picture"
+            description="Pick the picture shown next to your name."
+          />
+          <CardBody>
+            <AvatarPicker name={user.fullName} current={user.avatar} />
+          </CardBody>
+        </Card>
         <Card>
           <CardHeader
             title="Your name"

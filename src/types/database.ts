@@ -16,6 +16,7 @@ export type UserRole = "admin" | "agent" | "requester";
 export type TicketPriority = "P0" | "P1" | "P2" | "P3";
 /** L1 Customer Service → L2 Digital & Application → L3 Backend Development (011) */
 export type SupportLevel = "L1" | "L2" | "L3";
+export type AvatarStyle = "initials" | "man" | "woman";
 /** SLA milestone state from tickets_view (response / initial resolution). */
 export type MilestoneState =
   "met" | "met_late" | "paused" | "overdue" | "pending";
@@ -46,6 +47,8 @@ export type ProfileRow = {
   is_available: boolean;
   /** Support team the staff member belongs to (011) */
   support_level: SupportLevel;
+  /** Profile picture chosen by the user (013) */
+  avatar?: AvatarStyle;
   notify_prefs: Json;
   last_assigned_at: string | null;
   invited_by: string | null;

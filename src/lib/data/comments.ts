@@ -1,26 +1,39 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import type { ActivityRow, AttachmentRow, CommentRow } from "@/types/database";
+import type {
+  ActivityRow,
+  AttachmentRow,
+  AvatarStyle,
+  CommentRow,
+} from "@/types/database";
 
 export type CommentWithAuthor = CommentRow & {
   authorName: string;
   authorKind: "staff" | "requester" | "client" | "unknown";
+  authorAvatar?: AvatarStyle;
 };
 
 export type ActivityWithActor = ActivityRow & { actorName: string | null };
 
 async function profileNames(ids: string[]) {
   if (ids.length === 0)
-    return new Map<string, { name: string; role: string }>();
+    return new Map<
+      string,
+      { name: string; role: string; avatar: AvatarStyle }
+    >();
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("id, full_name, email, role")
+    .select("*") // includes "avatar" once 013 has been run
     .in("id", ids);
   return new Map(
     (data ?? []).map((p) => [
       p.id,
-      { name: p.full_name || p.email, role: p.role },
+      {
+        name: p.full_name || p.email,
+        role: p.role,
+        avatar: p.avatar ?? ("initials" as AvatarStyle),
+      },
     ]),
   );
 }
@@ -82,6 +95,7 @@ export async function getComments(
     return {
       ...c,
       authorName: p.name,
+      authorAvatar: p.avatar,
       authorKind:
         p.role === "requester" ? ("requester" as const) : ("staff" as const),
     };

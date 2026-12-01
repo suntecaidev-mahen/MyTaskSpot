@@ -56,6 +56,7 @@ export function UserRow({ user, isMe }: { user: ManagedUser; isMe: boolean }) {
         <div className="flex items-start gap-3">
           <Avatar
             name={user.full_name || user.email}
+            avatar={user.avatar}
             className="size-9 text-sm"
           />
           <div className="min-w-0">

@@ -7,6 +7,8 @@ const nextConfig: NextConfig = {
   // request-time rendering keeps the auth + data code simple and predictable.
   cacheComponents: false,
   partialPrefetching: false,
+  // Hide the round "N" Next.js dev-tools button (only ever shown in `npm run dev`).
+  devIndicators: false,
   turbopack: {
     rules: {
       "*.css": {
