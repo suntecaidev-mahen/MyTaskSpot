@@ -18,6 +18,7 @@ export function QuickField({ ticketId, field, value, label, options }: Props) {
   const router = useRouter();
   const [current, setCurrent] = useState(value);
   const [error, setError] = useState<string>();
+  const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
 
   // Keep in sync if the server value changes (e.g. after another edit)
@@ -31,6 +32,7 @@ export function QuickField({ ticketId, field, value, label, options }: Props) {
     const previous = current;
     setCurrent(next);
     setError(undefined);
+    setSaved(false);
     startTransition(async () => {
       const fd = new FormData();
       fd.set("field", field);
@@ -40,6 +42,8 @@ export function QuickField({ ticketId, field, value, label, options }: Props) {
         setCurrent(previous);
         setError(res.error);
       } else {
+        setSaved(true);
+        setTimeout(() => setSaved(false), 4000);
         router.refresh();
       }
     });
@@ -66,10 +70,18 @@ export function QuickField({ ticketId, field, value, label, options }: Props) {
           </option>
         ))}
       </Select>
-      {error && (
+      {error ? (
         <p id={`quick-${field}-error`} className="text-danger-600 mt-1 text-xs">
           {error}
         </p>
+      ) : pending ? (
+        <p className="text-muted mt-1 text-xs">Saving…</p>
+      ) : saved ? (
+        <p role="status" className="mt-1 text-xs font-medium text-green-700">
+          ✓ Saved
+        </p>
+      ) : (
+        <p className="text-muted mt-1 text-xs">Saves automatically when changed</p>
       )}
     </div>
   );
