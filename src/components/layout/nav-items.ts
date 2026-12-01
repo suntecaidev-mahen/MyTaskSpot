@@ -5,6 +5,7 @@ export type NavIconName =
   | "board"
   | "chat"
   | "team"
+  | "customers"
   | "tickets"
   | "plus"
   | "recurring"
@@ -35,6 +36,7 @@ const SECTIONS: NavSection[] = [
       { href: "/chats", label: "Live chats", icon: "chat", roles: STAFF },
       { href: "/team-chat", label: "Team chat", icon: "team", roles: ALL },
       { href: "/tickets", label: "Tickets", icon: "tickets", roles: ALL },
+      { href: "/customers", label: "Customers", icon: "customers", roles: STAFF },
       { href: "/tickets/new", label: "New ticket", icon: "plus", roles: ALL },
       {
         href: "/recurring",

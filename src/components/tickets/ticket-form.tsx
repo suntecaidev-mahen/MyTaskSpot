@@ -42,6 +42,8 @@ type Props = {
   sla: Record<TicketPriority, SlaSummary>;
   defaults?: Partial<TicketFormValues>;
   cancelHref: string;
+  /** Raise the ticket on behalf of this customer (staff, from a customer profile) */
+  contactId?: string | null;
 };
 
 /** ISO -> value for <input type="datetime-local"> in the browser's time zone. */
@@ -61,6 +63,7 @@ export function TicketForm({
   sla,
   defaults,
   cancelHref,
+  contactId,
 }: Props) {
   const [state, formAction] = useActionState(action, initialActionState);
   const [priority, setPriority] = useState<TicketPriority>(
@@ -82,6 +85,7 @@ export function TicketForm({
 
   return (
     <form action={formAction} className="space-y-6" noValidate>
+      {contactId && <input type="hidden" name="contact_id" value={contactId} />}
       {state.error && <Alert tone="error">{state.error}</Alert>}
 
       <Field label="Title" htmlFor="title" error={fe.title}>

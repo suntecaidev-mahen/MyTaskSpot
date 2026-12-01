@@ -221,6 +221,14 @@ export default async function ChatsPage({ searchParams }: PageProps<"/chats">) {
                       </span>
                     </p>
                   </div>
+                  {selected.contact_id && (
+                    <Link
+                      href={`/customers/${selected.contact_id}`}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/15 px-2.5 text-sm font-semibold ring-1 ring-white/30 hover:bg-white/25"
+                    >
+                      Profile
+                    </Link>
+                  )}
                   {selected.ticket && (
                     <Link
                       href={`/tickets/${selected.ticket.ticket_key}`}

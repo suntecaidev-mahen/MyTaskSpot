@@ -52,6 +52,8 @@ const baseSchema = z.object({
 const staffSchema = baseSchema.extend({
   status: status.default("open"),
   assignee_id: optionalId,
+  /** raised on behalf of a customer (contacts.id) */
+  contact_id: optionalId,
   /** When recurring: an existing issue_series id, "new" to create one, or "none" (flag only). */
   series_choice: z
     .union([z.literal("new"), z.literal("none"), z.guid()])
@@ -107,6 +109,7 @@ function readForm(formData: FormData) {
     priority: get("priority"),
     status: get("status") || undefined,
     assignee_id: get("assignee_id"),
+    contact_id: get("contact_id"),
     issue_type: get("issue_type") || undefined,
     series_choice: get("series_choice") || undefined,
     target_mode: get("target_mode") || undefined,
@@ -157,7 +160,8 @@ export async function createTicket(
       assignee_id: v.assignee_id,
       ...issue,
       cc_emails: v.cc_emails,
-      reporter_id: user.id,
+      // On behalf of a customer: the customer is the client (gets the emails)
+      ...(v.contact_id ? { contact_id: v.contact_id, reporter_id: null } : { reporter_id: user.id }),
       ...(target ? { target_at: target } : {}),
     };
   } else {

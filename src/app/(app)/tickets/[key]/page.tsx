@@ -422,6 +422,22 @@ export default async function TicketPage({
                       {ticket.contact_email}
                     </span>
                   )}
+                  {staff &&
+                    (ticket.contact_id ? (
+                      <Link
+                        href={`/customers/${ticket.contact_id}`}
+                        className="text-brand-600 hover:text-brand-700 mt-1 block text-xs font-semibold"
+                      >
+                        View customer profile →
+                      </Link>
+                    ) : ticket.reporter_email ? (
+                      <Link
+                        href={`/customers?q=${encodeURIComponent(ticket.reporter_email)}`}
+                        className="text-brand-600 hover:text-brand-700 mt-1 block text-xs font-semibold"
+                      >
+                        Find customer →
+                      </Link>
+                    ) : null)}
                 </Meta>
                 <Meta label="Source">{SOURCE_LABELS[ticket.source]}</Meta>
                 <Meta label="Target">

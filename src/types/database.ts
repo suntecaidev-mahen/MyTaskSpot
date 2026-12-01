@@ -100,8 +100,32 @@ export type ContactRow = {
   is_blocked: boolean;
   /** Member loyalty card number (live chat, 012) */
   loyalty_card: string | null;
+  /** CRM fields (017) */
+  phone: string | null;
+  company: string | null;
+  tags: string[];
+  created_by: string | null;
   created_at: string;
   updated_at: string;
+};
+
+/** customers_view (017): contact + support history numbers */
+export type CustomerRow = ContactRow & {
+  ticket_count: number;
+  open_count: number;
+  chat_count: number;
+  last_ticket_at: string | null;
+  last_contact_at: string;
+  /** requester login with the same email, if any */
+  account_id: string | null;
+};
+
+export type CustomerNoteRow = {
+  id: string;
+  contact_id: string;
+  author_id: string | null;
+  body: string;
+  created_at: string;
 };
 
 /* ---- Internal team chat (016) ---- */
@@ -414,6 +438,11 @@ export type Database = {
         Partial<ContactRow> & { email: string },
         Partial<Omit<ContactRow, "id">>
       >;
+      customer_notes: Table<
+        CustomerNoteRow,
+        { contact_id: string; body: string },
+        never
+      >;
       issue_series: Table<
         IssueSeriesRow,
         Partial<IssueSeriesRow> & { title: string },
@@ -499,12 +528,21 @@ export type Database = {
         Row: TicketViewRow;
         Relationships: [];
       };
+      customers_view: {
+        Row: CustomerRow;
+        Relationships: [];
+      };
     };
     Functions: {
       get_dashboard_stats: { Args: Record<string, never>; Returns: Json };
       get_my_role: { Args: Record<string, never>; Returns: UserRole | null };
       get_due_soon_ratio: { Args: Record<string, never>; Returns: number };
       sla_tz: { Args: Record<string, never>; Returns: string };
+      customer_tags: { Args: Record<string, never>; Returns: { tag: string; uses: number }[] };
+      import_customers: {
+        Args: { p_rows: Json };
+        Returns: { added: number; updated: number; skipped: number; problems: { row: number; reason: string }[] };
+      };
       chat_directory: { Args: Record<string, never>; Returns: DirectoryPerson[] };
       my_team_chats: { Args: Record<string, never>; Returns: TeamChatSummary[] };
       team_chat_unread: { Args: Record<string, never>; Returns: number };

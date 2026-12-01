@@ -80,8 +80,9 @@ open the file in VS Code → select all (**Ctrl+A**) → copy (**Ctrl+C**) → i
 | 14    | `014_notifications.sql`      | Pop-up in the screen corner when a ticket or chat is assigned to you (live, or next time you open the app).                            |
 | 15    | `015_chat_pickup.sql`        | New chats pop up for every available CS agent with **Pick up**; first one gets it, others see who took it. Unclaimed after 5 min → auto-assigned. |
 | 16    | `016_team_chat.sql`          | Internal **Team chat**: 1-to-1 and group chats, share documents / images / videos (20 MB). Requesters can chat with staff only.        |
+| 17    | `017_customers.sql`          | **Customers (CRM)**: one customer list, profile with full history, tags, notes, Excel/CSV import & export.                           |
 
-> **All files are required** (except 006). Run 001 → 016 in order; 007 and 008 are harmless to run even on a new setup.
+> **All files are required** (except 006). Run 001 → 017 in order; 007 and 008 are harmless to run even on a new setup.
 
 ### Before running `005_cron_jobs.sql`
 

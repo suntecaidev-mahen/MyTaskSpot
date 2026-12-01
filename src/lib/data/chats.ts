@@ -6,6 +6,7 @@ export type ChatListItem = Pick<
   ChatSessionRow,
   | "id"
   | "ticket_id"
+  | "contact_id"
   | "member_name"
   | "member_email"
   | "loyalty_card"
@@ -39,7 +40,7 @@ export async function listChats(view: "open" | "all", meId: string, mine: boolea
   const { data, error } = await supabase
     .from("chat_sessions")
     .select(
-      "id, ticket_id, member_name, member_email, loyalty_card, status, member_last_seen_at, member_last_message_at, staff_last_message_at, staff_last_read_at, created_at",
+      "id, ticket_id, contact_id, member_name, member_email, loyalty_card, status, member_last_seen_at, member_last_message_at, staff_last_message_at, staff_last_read_at, created_at",
     )
     .order("member_last_message_at", { ascending: false })
     .limit(300);
