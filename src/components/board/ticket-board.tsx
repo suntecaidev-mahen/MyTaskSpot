@@ -19,6 +19,7 @@ import {
   type EscalateTarget,
 } from "@/components/tickets/escalate-dialog";
 import { LEVEL_STYLES, StatusBadge } from "@/components/tickets/badges";
+import { CloseTicketDialog } from "./close-dialog";
 import type { BoardTicket } from "@/lib/data/board";
 import type { StaffOption } from "@/lib/data/tickets";
 import { PRIORITY_LABELS, SUPPORT_LEVELS, SUPPORT_TEAMS } from "@/lib/labels";
@@ -33,7 +34,7 @@ const PRIORITY_DOT: Record<TicketPriority, string> = {
   P3: "bg-slate-400",
 };
 
-type ColumnId = SupportLevel | "resolved" | "closed";
+type ColumnId = SupportLevel | "done";
 
 type Column = {
   id: ColumnId;
@@ -85,13 +86,13 @@ export function TicketBoard({
   serverNow: number;
 }) {
   const now = useNow(serverNow);
-  const [collapsed, setCollapsed] = useState<Set<ColumnId>>(
-    () => new Set<ColumnId>(["closed"]),
-  );
+  const [collapsed, setCollapsed] = useState<Set<ColumnId>>(() => new Set<ColumnId>());
   const [dialog, setDialog] = useState<{
     ticket: EscalateTarget;
     level?: SupportLevel;
   } | null>(null);
+  const [closing, setClosing] = useState<BoardTicket | null>(null);
+  const closeClosing = useCallback(() => setClosing(null), []);
   const [dragId, setDragId] = useState<string | null>(null);
   const [over, setOver] = useState<ColumnId | null>(null);
   const closeDialog = useCallback(() => setDialog(null), []);
@@ -105,18 +106,13 @@ export function TicketBoard({
       tickets: active.filter((t) => t.support_level === l),
     })),
     {
-      id: "resolved",
-      title: "Resolved",
-      subtitle: "Latest 50",
-      head: "from-emerald-500 to-green-600",
-      tickets: resolved,
-    },
-    {
-      id: "closed",
-      title: "Closed",
-      subtitle: "Latest 50",
-      head: "from-slate-500 to-slate-600",
-      tickets: closed,
+      id: "done",
+      title: "Closed Bucket",
+      subtitle: canEscalate ? "Drop a card here to close it" : "Resolved & closed",
+      head: "from-emerald-500 to-slate-600",
+      tickets: [...resolved, ...closed]
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+        .slice(0, 60),
     },
   ];
 
@@ -136,7 +132,12 @@ export function TicketBoard({
     setOver(null);
     const t = active.find((x) => x.id === dragId);
     setDragId(null);
-    if (!t || !isLevel(col) || col === t.support_level) return;
+    if (!t) return;
+    if (col === "done") {
+      setClosing(t);
+      return;
+    }
+    if (!isLevel(col) || col === t.support_level) return;
     setDialog({ ticket: t, level: col });
   };
 
@@ -146,11 +147,11 @@ export function TicketBoard({
         <div className="flex min-h-[70vh] gap-3">
           {columns.map((col) => {
             const isCollapsed = collapsed.has(col.id);
+            const dragged = dragId ? active.find((x) => x.id === dragId) : undefined;
             const droppable =
               canEscalate &&
-              isLevel(col.id) &&
-              dragId !== null &&
-              active.find((x) => x.id === dragId)?.support_level !== col.id;
+              Boolean(dragged) &&
+              (col.id === "done" || (isLevel(col.id) && dragged?.support_level !== col.id));
 
             if (isCollapsed) {
               return (
@@ -205,7 +206,7 @@ export function TicketBoard({
                 }}
                 onDrop={(e) => onDrop(e, col.id)}
                 className={cn(
-                  "flex w-80 shrink-0 flex-col rounded-2xl bg-slate-100/90 ring-1 ring-slate-200 transition-shadow",
+                  "flex min-w-72 flex-1 basis-0 flex-col rounded-2xl bg-slate-100/90 ring-1 ring-slate-200 transition-shadow",
                   over === col.id && "ring-brand-600 bg-brand-50 ring-2",
                 )}
               >
@@ -260,6 +261,11 @@ export function TicketBoard({
                             ? () => setDialog({ ticket: t })
                             : undefined
                         }
+                        onClose={
+                          canEscalate && isLevel(col.id)
+                            ? () => setClosing(t)
+                            : undefined
+                        }
                         canEdit={canEscalate}
                       />
                     ))
@@ -271,6 +277,7 @@ export function TicketBoard({
         </div>
       </div>
 
+      {closing && <CloseTicketDialog ticket={closing} onClose={closeClosing} />}
       {dialog && (
         <EscalateDialog
           ticket={dialog.ticket}
@@ -291,6 +298,7 @@ function Card({
   onDragStart,
   onDragEnd,
   onEscalate,
+  onClose,
   canEdit,
 }: {
   t: BoardTicket;
@@ -300,6 +308,7 @@ function Card({
   onDragStart: () => void;
   onDragEnd: () => void;
   onEscalate?: () => void;
+  onClose?: () => void;
   canEdit: boolean;
 }) {
   const href = `/tickets/${t.ticket_key}`;
@@ -417,6 +426,17 @@ function Card({
           >
             <ArrowUpCircle className="size-4" aria-hidden="true" />
             <span className="sr-only">Escalate {t.ticket_key}</span>
+          </button>
+        )}
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            title="Close / resolve ticket"
+            className="rounded-lg p-1.5 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-800"
+          >
+            <CheckCircle2 className="size-4" aria-hidden="true" />
+            <span className="sr-only">Close {t.ticket_key}</span>
           </button>
         )}
       </div>

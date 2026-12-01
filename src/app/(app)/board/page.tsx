@@ -33,7 +33,7 @@ export default async function BoardPage({ searchParams }: PageProps<"/board">) {
         title="Support board"
         description={
           staff
-            ? "L1 Customer Service → L2 Digital & Application → L3 Backend Development. Drag a card to another bucket (or use ⬆) to escalate with a handover note."
+            ? "L1 Customer Service → L2 Digital & Application → L3 Backend Development. Drag a card to another bucket (or use ⬆) to escalate with a handover note, or into the Closed Bucket (or use ✓) to close it."
             : "Where each of your tickets is in the support process."
         }
         actions={
