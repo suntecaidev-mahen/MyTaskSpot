@@ -2,9 +2,9 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, LogOut, SendHorizontal } from "lucide-react";
+import { Headset, Lock, LogOut, SendHorizontal } from "lucide-react";
 import { addComment } from "@/actions/comments";
-import { endChat, markChatRead } from "@/actions/chats";
+import { claimChat, endChat, markChatRead } from "@/actions/chats";
 import { initialActionState } from "@/actions/types";
 import { cn } from "@/lib/utils";
 
@@ -26,6 +26,34 @@ export function MarkChatRead({ sessionId, latest }: { sessionId: string; latest:
     void markChatRead(sessionId);
   }, [sessionId, latest]);
   return null;
+}
+
+/** Take a waiting (unassigned) chat. First one wins. */
+export function PickUpButton({ ticketId }: { ticketId: string }) {
+  const router = useRouter();
+  const [pending, start] = useTransition();
+  const [msg, setMsg] = useState<string | null>(null);
+  return (
+    <span className="inline-flex items-center gap-2">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const res = await claimChat(ticketId);
+            if (!res.ok)
+              setMsg(res.by ? `${res.by} already picked up this chat.` : (res.error ?? "Please try again."));
+            router.refresh();
+          })
+        }
+        className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-gradient-to-r from-orange-500 to-rose-500 px-3 text-sm font-bold text-white shadow-md hover:from-orange-600 hover:to-rose-600 disabled:opacity-60"
+      >
+        <Headset className="size-4" aria-hidden="true" />
+        {pending ? "Picking up…" : "Pick up"}
+      </button>
+      {msg && <span className="text-xs font-medium text-red-600">{msg}</span>}
+    </span>
+  );
 }
 
 export function EndChatButton({ sessionId }: { sessionId: string }) {

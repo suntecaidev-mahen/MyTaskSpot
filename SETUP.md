@@ -78,8 +78,9 @@ open the file in VS Code → select all (**Ctrl+A**) → copy (**Ctrl+C**) → i
 | 12    | `012_live_chat.sql`          | Live chat for members: chat creates a ticket (name, loyalty card, email), screenshots/videos up to 20 MB, Live chats inbox.             |
 | 13    | `013_avatar.sql`             | Profile picture choice (Man / Woman / Initials) on the Profile page.                                                                   |
 | 14    | `014_notifications.sql`      | Pop-up in the screen corner when a ticket or chat is assigned to you (live, or next time you open the app).                            |
+| 15    | `015_chat_pickup.sql`        | New chats pop up for every available CS agent with **Pick up**; first one gets it, others see who took it. Unclaimed after 5 min → auto-assigned. |
 
-> **All files are required** (except 006). Run 001 → 014 in order; 007 and 008 are harmless to run even on a new setup.
+> **All files are required** (except 006). Run 001 → 015 in order; 007 and 008 are harmless to run even on a new setup.
 
 ### Before running `005_cron_jobs.sql`
 
@@ -389,7 +390,7 @@ Members (customers) can chat with Customer Service **without an account**.
 **How it works**
 
 1. The member opens the chat and enters **name, loyalty card number, email** and the issue. They can attach **screenshots or videos (max 20 MB each)**.
-2. A ticket is created straight away (source **Live chat**, level **L1**) and given to a Customer Service user (round-robin). The member gets an acknowledgement email with the ticket number.
+2. A ticket is created straight away (source **Live chat**, level **L1**) and a pop-up with a **Pick up** button appears for every available Customer Service user (team L1). The first to click **Pick up** gets the chat; the others see "X already picked up this chat". If nobody picks it up within 5 minutes it is given out automatically (round-robin). The member gets an acknowledgement email with the ticket number.
 3. CS see it in **Live chats** in the menu (a red number shows new messages) and reply there, or on the ticket page. Replies appear in the member's chat within a few seconds.
 4. If the member has left the chat, they get the reply **by email** instead. CS get at most one "member replied" email per chat every 15 minutes.
 5. Use **Internal note** for staff-only messages. The member never sees these.

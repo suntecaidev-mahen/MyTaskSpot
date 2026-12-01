@@ -16,6 +16,7 @@ import {
   EndChatButton,
   LiveRefresh,
   MarkChatRead,
+  PickUpButton,
 } from "@/components/chat/staff-chat-parts";
 import { cn } from "@/lib/utils";
 
@@ -152,6 +153,11 @@ export default async function ChatsPage({ searchParams }: PageProps<"/chats">) {
                             {c.status === "ended" && (
                               <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-500">Chat ended</span>
                             )}
+                            {c.ticket && !c.ticket.assignee_id && c.ticket.status !== "resolved" && c.ticket.status !== "closed" && (
+                              <span className="rounded-md bg-orange-100 px-1.5 py-0.5 text-[11px] font-bold text-orange-700">
+                                Waiting
+                              </span>
+                            )}
                             {c.unread && (
                               <span className="ml-auto rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-bold text-white">New</span>
                             )}
@@ -227,7 +233,12 @@ export default async function ChatsPage({ searchParams }: PageProps<"/chats">) {
                     <span className="text-muted">
                       Owner: <strong className="text-ink">{selected.ticket.assignee_name ?? "Unassigned"}</strong>
                     </span>
-                    <span className="ml-auto">
+                    <span className="ml-auto flex items-center gap-2">
+                      {!selected.ticket.assignee_id &&
+                        selected.ticket.status !== "resolved" &&
+                        selected.ticket.status !== "closed" && (
+                          <PickUpButton ticketId={selected.ticket_id} />
+                        )}
                       {selected.status === "open" && <EndChatButton sessionId={selected.id} />}
                     </span>
                   </div>

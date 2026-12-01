@@ -117,6 +117,10 @@ export type NotificationRow = {
     source?: TicketSource;
     level?: SupportLevel;
     by?: string;
+    /** waiting chats (015) */
+    member?: string;
+    claimed_by?: string;
+    claimed_by_id?: string;
   };
   created_at: string;
   read_at: string | null;
@@ -439,6 +443,10 @@ export type Database = {
       get_my_role: { Args: Record<string, never>; Returns: UserRole | null };
       get_due_soon_ratio: { Args: Record<string, never>; Returns: number };
       sla_tz: { Args: Record<string, never>; Returns: string };
+      claim_chat: {
+        Args: { p_ticket_id: string };
+        Returns: { ok: boolean; by: string; ticket_key: string };
+      };
       start_chat_ticket: {
         Args: {
           p_name: string;
