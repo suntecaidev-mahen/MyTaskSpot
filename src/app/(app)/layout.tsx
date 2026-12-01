@@ -5,6 +5,7 @@ import { Logo } from "@/components/layout/logo";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { UserMenu } from "@/components/layout/user-menu";
+import { NotificationPopups } from "@/components/layout/notification-popups";
 import { navForRole } from "@/components/layout/nav-items";
 
 /** Shell for all signed-in pages: sidebar on desktop, top bar + drawer on mobile. */
@@ -42,6 +43,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
+        <NotificationPopups userId={user.id} />
       </div>
     </div>
   );

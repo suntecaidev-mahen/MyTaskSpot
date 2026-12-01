@@ -77,8 +77,9 @@ open the file in VS Code → select all (**Ctrl+A**) → copy (**Ctrl+C**) → i
 | 11    | `011_support_levels.sql`     | Support levels: L1 Customer Service → L2 Digital & Application → L3 Backend Development, escalation with handover note, Support board. |
 | 12    | `012_live_chat.sql`          | Live chat for members: chat creates a ticket (name, loyalty card, email), screenshots/videos up to 20 MB, Live chats inbox.             |
 | 13    | `013_avatar.sql`             | Profile picture choice (Man / Woman / Initials) on the Profile page.                                                                   |
+| 14    | `014_notifications.sql`      | Pop-up in the screen corner when a ticket or chat is assigned to you (live, or next time you open the app).                            |
 
-> **All files are required** (except 006). Run 001 → 013 in order; 007 and 008 are harmless to run even on a new setup.
+> **All files are required** (except 006). Run 001 → 014 in order; 007 and 008 are harmless to run even on a new setup.
 
 ### Before running `005_cron_jobs.sql`
 

@@ -104,6 +104,24 @@ export type ContactRow = {
   updated_at: string;
 };
 
+export type NotificationRow = {
+  id: string;
+  user_id: string;
+  ticket_id: string | null;
+  kind: string;
+  title: string;
+  body: string;
+  data: {
+    ticket_key?: string;
+    priority?: TicketPriority;
+    source?: TicketSource;
+    level?: SupportLevel;
+    by?: string;
+  };
+  created_at: string;
+  read_at: string | null;
+};
+
 export type ChatSessionRow = {
   id: string;
   ticket_id: string;
@@ -375,6 +393,11 @@ export type Database = {
         Partial<Pick<CommentRow, "body" | "visibility">>
       >;
       ticket_activity: Table<ActivityRow, never, never>;
+      notifications: Table<
+        NotificationRow,
+        never,
+        Partial<Pick<NotificationRow, "read_at">>
+      >;
       chat_sessions: Table<
         ChatSessionRow,
         never,
