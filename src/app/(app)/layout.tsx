@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { isStaff, requireUser } from "@/lib/auth";
-import { countUnreadChats } from "@/lib/data/chats";
+import { countTeamUnread, countUnreadChats } from "@/lib/data/chats";
 import { Logo } from "@/components/layout/logo";
 import { SidebarNav } from "@/components/layout/sidebar-nav";
 import { MobileNav } from "@/components/layout/mobile-nav";
@@ -13,9 +13,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
   const sections = navForRole(user.role);
   const userMenu = <UserMenu user={user} />;
-  const badges: Record<string, number> = isStaff(user.role)
-    ? { "/chats": await countUnreadChats() }
-    : {};
+  const [liveUnread, teamUnread] = await Promise.all([
+    isStaff(user.role) ? countUnreadChats() : Promise.resolve(0),
+    countTeamUnread(),
+  ]);
+  const badges: Record<string, number> = {
+    "/chats": liveUnread,
+    "/team-chat": teamUnread,
+  };
 
   return (
     <div className="flex min-h-full flex-1">

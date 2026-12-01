@@ -66,6 +66,17 @@ export async function listChats(view: "open" | "all", meId: string, mine: boolea
     .filter((r) => !mine || r.ticket?.assignee_id === meId) as ChatListItem[];
 }
 
+/** Unread internal team-chat messages for the signed-in user. 0 if 016 isn't run. */
+export async function countTeamUnread(): Promise<number> {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("team_chat_unread");
+    return error ? 0 : Number(data ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
 /** Number of chats with unread member messages (sidebar badge). 0 if 012 isn't run. */
 export async function countUnreadChats(): Promise<number> {
   try {

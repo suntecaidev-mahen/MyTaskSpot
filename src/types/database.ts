@@ -104,6 +104,48 @@ export type ContactRow = {
   updated_at: string;
 };
 
+/* ---- Internal team chat (016) ---- */
+export type TeamMessageRow = {
+  id: string;
+  conversation_id: string;
+  sender_id: string | null;
+  body: string;
+  created_at: string;
+};
+export type TeamFileRow = {
+  id: string;
+  message_id: string;
+  conversation_id: string;
+  storage_path: string;
+  file_name: string;
+  content_type: string | null;
+  size_bytes: number;
+  created_at: string;
+};
+export type TeamChatSummary = {
+  id: string;
+  kind: "direct" | "group";
+  name: string | null;
+  last_message_at: string;
+  unread: number;
+  member_count: number;
+  other_id: string | null;
+  other_name: string | null;
+  other_avatar: string | null;
+  other_role: UserRole | null;
+  last_body: string | null;
+  last_sender: string | null;
+  last_has_files: boolean;
+};
+export type DirectoryPerson = {
+  id: string;
+  full_name: string;
+  email: string | null;
+  role: UserRole;
+  avatar: string | null;
+  support_level: string | null;
+};
+
 export type NotificationRow = {
   id: string;
   user_id: string;
@@ -397,6 +439,26 @@ export type Database = {
         Partial<Pick<CommentRow, "body" | "visibility">>
       >;
       ticket_activity: Table<ActivityRow, never, never>;
+      conversations: Table<
+        { id: string; kind: "direct" | "group"; name: string | null; direct_key: string | null; created_by: string | null; created_at: string; last_message_at: string },
+        never,
+        never
+      >;
+      conversation_members: Table<
+        { conversation_id: string; user_id: string; role: "owner" | "member"; joined_at: string; last_read_at: string },
+        never,
+        { last_read_at?: string }
+      >;
+      team_messages: Table<
+        TeamMessageRow,
+        { conversation_id: string; sender_id: string; body: string },
+        never
+      >;
+      team_message_files: Table<
+        TeamFileRow,
+        Omit<TeamFileRow, "id" | "created_at">,
+        never
+      >;
       notifications: Table<
         NotificationRow,
         never,
@@ -443,6 +505,13 @@ export type Database = {
       get_my_role: { Args: Record<string, never>; Returns: UserRole | null };
       get_due_soon_ratio: { Args: Record<string, never>; Returns: number };
       sla_tz: { Args: Record<string, never>; Returns: string };
+      chat_directory: { Args: Record<string, never>; Returns: DirectoryPerson[] };
+      my_team_chats: { Args: Record<string, never>; Returns: TeamChatSummary[] };
+      team_chat_unread: { Args: Record<string, never>; Returns: number };
+      start_direct_chat: { Args: { p_user: string }; Returns: string };
+      create_team_group: { Args: { p_name: string; p_members: string[] }; Returns: string };
+      add_team_group_members: { Args: { p_conv: string; p_members: string[] }; Returns: number };
+      leave_team_group: { Args: { p_conv: string }; Returns: undefined };
       claim_chat: {
         Args: { p_ticket_id: string };
         Returns: { ok: boolean; by: string; ticket_key: string };

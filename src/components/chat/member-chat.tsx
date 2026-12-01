@@ -460,6 +460,8 @@ function StartForm({
           maxLength={5000}
           rows={4}
           placeholder="e.g. I can't receive the OTP when activating the app"
+          data-gramm="false"
+          data-lt-active="false"
           className={field}
         />
       </label>
@@ -667,6 +669,8 @@ function ChatView({ saved, onLeave }: { saved: Saved; onLeave: (msg?: string) =>
               rows={1}
               maxLength={4000}
               placeholder="Type your message…"
+              data-gramm="false"
+              data-lt-active="false"
               aria-label="Message"
               className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-100 focus:outline-none"
             />
