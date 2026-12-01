@@ -699,7 +699,7 @@ function SystemBubble({ children, tone = "info" }: { children: React.ReactNode; 
   );
 }
 
-const timeFmt = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit" });
+const timeFmt = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
 
 function Bubble({
   mine,

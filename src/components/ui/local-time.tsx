@@ -9,8 +9,15 @@ type Props = {
   className?: string;
 };
 
+/**
+ * Fixed locale so the server and the browser format dates the same way
+ * ("1 Dec 2026, 11:13 am"). Using the browser's own locale made the server
+ * HTML ("1 Dec 2026") differ from the browser ("Dec 1, 2026") -> hydration error.
+ */
+const LOCALE = "en-GB";
+
 function formatAbsolute(d: Date, fmt: "datetime" | "date", timeZone?: string) {
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(LOCALE, {
     timeZone,
     day: "numeric",
     month: "short",
@@ -21,7 +28,7 @@ function formatAbsolute(d: Date, fmt: "datetime" | "date", timeZone?: string) {
 
 function formatRelative(d: Date, now: number) {
   const diff = Math.round((d.getTime() - now) / 60000);
-  const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" });
   const abs = Math.abs(diff);
   if (abs < 1) return "just now";
   if (abs < 60) return rtf.format(diff, "minute");
@@ -50,7 +57,7 @@ export function LocalTime({ iso, format = "datetime", className }: Props) {
   return (
     <time
       dateTime={iso}
-      title={isClient ? d.toLocaleString() : undefined}
+      title={isClient ? d.toLocaleString(LOCALE) : undefined}
       className={className}
     >
       {text}
