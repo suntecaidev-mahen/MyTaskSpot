@@ -4,10 +4,13 @@
  * to Customer Service and the topic is saved on the ticket.
  */
 
-export const BOT_NAME = "Suntec+ App Support";
+export const BOT_NAME = "MMinfotech App Support";
+
+/** Address the app sends OTP emails from. Put the real address here, e.g. "do-not-reply@yourdomain.com". */
+const OTP_SENDER = "our no-reply email address";
 
 export const BOT_GREETING = [
-  "Hello! 👋 Welcome to Suntec+ App Support.",
+  "Hello! 👋 Welcome to MMinfotech App Support.",
   "I can assist with common app-related issues. Please select the issue you are experiencing:",
 ];
 
@@ -25,10 +28,10 @@ export const BOT_TOPICS: BotTopic[] = [
     label: "OTP Issue",
     intro: "If you are unable to receive an OTP, please check the following:",
     tips: [
-      "Ensure the email address registered to your Suntec+ account is entered correctly.",
+      "Ensure the email address registered to your MMinfotech account is entered correctly.",
       "Verify that your device has a stable internet connection.",
-      "Check your Inbox, Spam, Junk, or Promotions folders for emails from do-not-reply@sunteccity.com.sg.",
-      "Ensure emails from do-not-reply@sunteccity.com.sg are not blocked by your email provider or mailbox settings.",
+      `Check your Inbox, Spam, Junk, or Promotions folders for emails from ${OTP_SENDER}.`,
+      `Ensure emails from ${OTP_SENDER} are not blocked by your email provider or mailbox settings.`,
       "Wait 1–2 minutes before requesting a new OTP and avoid making multiple requests within a short period.",
     ],
   },
@@ -40,9 +43,9 @@ export const BOT_TOPICS: BotTopic[] = [
       "Ensure the receipt image is in a supported format (e.g. JPG, JPEG, or PNG).",
       "Check that the receipt image is clear, complete, and readable.",
       "Ensure you have a stable internet connection during the upload process.",
-      "Verify that the Suntec+ app has permission to access your device's Camera and Photo Gallery. On Android, go to Settings > Apps > Suntec+ > Permissions. On iPhone, go to Settings > Suntec+.",
-      "Close and reopen the Suntec+ app before attempting the upload again.",
-      "Ensure you are using the latest version of the Suntec+ app.",
+      "Verify that the MMinfotech app has permission to access your device's Camera and Photo Gallery. On Android, go to Settings > Apps > MMinfotech > Permissions. On iPhone, go to Settings > MMinfotech.",
+      "Close and reopen the MMinfotech app before attempting the upload again.",
+      "Ensure you are using the latest version of the MMinfotech app.",
     ],
   },
   {
@@ -53,9 +56,9 @@ export const BOT_TOPICS: BotTopic[] = [
       "Activate your Carpark Dollars at least 15 minutes before exiting the car park.",
       "Ensure your device has a stable internet connection.",
       "If you recently deactivated your Carpark Dollars, wait at least 2 minutes before reactivating them.",
-      "Check that the IU number and vehicle registration number saved in the Suntec+ app are correct.",
-      "Close and reopen the Suntec+ app, then try again.",
-      "Ensure you are using the latest version of the Suntec+ app.",
+      "Check that the IU number and vehicle registration number saved in the MMinfotech app are correct.",
+      "Close and reopen the MMinfotech app, then try again.",
+      "Ensure you are using the latest version of the MMinfotech app.",
     ],
   },
   { id: "other", label: "Other App Issue" },
@@ -63,7 +66,7 @@ export const BOT_TOPICS: BotTopic[] = [
 
 export const BOT_HELPFUL_QUESTION = "Was this information helpful?";
 export const BOT_GLAD = "Great, glad that helped! 😊 Is there anything else I can help you with?";
-export const BOT_BYE = "Thank you for contacting Suntec+ App Support. Have a great day! 👋";
+export const BOT_BYE = "Thank you for contacting MMinfotech App Support. Have a great day! 👋";
 export const BOT_HANDOVER_NOT_HELPFUL =
   "Sorry that didn't solve it. Please share a few details below and our Customer Service team will continue with you right here.";
 export const BOT_HANDOVER_OTHER =
