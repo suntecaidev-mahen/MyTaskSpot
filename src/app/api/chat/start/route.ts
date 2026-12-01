@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fail, hashToken, ipHash, json, newChatToken } from "@/lib/chat/server";
+import { BOT_TOPIC_LABELS } from "@/lib/chat/bot-flow";
 
 const schema = z.object({
   name: z.string().trim().min(1, "Please enter your name.").max(100),
@@ -16,6 +17,10 @@ const schema = z.object({
     .trim()
     .min(5, "Please describe the issue.")
     .max(5000, "Please keep the description under 5,000 characters."),
+  /** chosen in the self-help guide (bot-flow.ts) */
+  topic: z.enum(BOT_TOPIC_LABELS as [string, ...string[]]).optional(),
+  /** the guide's tips were shown and the member said they didn't help */
+  tipsTried: z.boolean().optional(),
   /** honeypot: real people leave this empty */
   website: z.string().max(0).optional(),
 });
@@ -36,13 +41,23 @@ export async function POST(req: Request) {
     return fail(parsed.error.issues[0]?.message ?? "Please check the form.");
   }
 
+  const { topic, tipsTried } = parsed.data;
+  // "[OTP Issue] …" makes the ticket title show the topic; a note records the self-help result.
+  const description = topic
+    ? `[${topic}] ${parsed.data.description}${
+        tipsTried
+          ? `\n\n— Self-help tips for "${topic}" were shown in the chat but did not solve the issue.`
+          : ""
+      }`.slice(0, 5000)
+    : parsed.data.description;
+
   const token = newChatToken();
   const db = createAdminClient();
   const { data, error } = await db.rpc("start_chat_ticket", {
     p_name: parsed.data.name,
     p_email: parsed.data.email,
     p_card: parsed.data.card,
-    p_description: parsed.data.description,
+    p_description: description,
     p_token_hash: hashToken(token),
     p_ip_hash: ipHash(req),
   });

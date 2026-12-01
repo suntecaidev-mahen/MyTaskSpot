@@ -19,6 +19,17 @@ import {
 } from "lucide-react";
 import { LogoMark } from "@/components/layout/logo";
 import { createClient } from "@/lib/supabase/client";
+import {
+  BOT_BYE,
+  BOT_GLAD,
+  BOT_GREETING,
+  BOT_HANDOVER_NOT_HELPFUL,
+  BOT_HANDOVER_OTHER,
+  BOT_HELPFUL_QUESTION,
+  BOT_NAME,
+  BOT_TOPICS,
+  type BotTopic,
+} from "@/lib/chat/bot-flow";
 import { cn } from "@/lib/utils";
 
 const STORE = "mytaskspot-chat";
@@ -152,9 +163,9 @@ export function MemberChat({ embed = false }: { embed?: boolean }) {
             <span className="absolute -right-0.5 -bottom-0.5 size-3 rounded-full bg-emerald-400 ring-2 ring-white" />
           </span>
           <div className="min-w-0">
-            <h1 className="font-bold">Chat with Customer Service</h1>
+            <h1 className="font-bold">{BOT_NAME}</h1>
             <p className="text-xs text-blue-100">
-              We usually reply within a few minutes during support hours.
+              Quick answers, or chat with our Customer Service team.
             </p>
           </div>
         </div>
@@ -163,7 +174,7 @@ export function MemberChat({ embed = false }: { embed?: boolean }) {
       {saved ? (
         <ChatView saved={saved} onLeave={leave} />
       ) : (
-        <StartForm
+        <BotGuide
           notice={notice}
           onStarted={(s) => {
             writeSaved(s);
@@ -177,14 +188,169 @@ export function MemberChat({ embed = false }: { embed?: boolean }) {
 }
 
 /* ----------------------------------------------------------------------------
- * Step 1: member details + issue
+ * Step 0: self-help guide (bot). Wording lives in src/lib/chat/bot-flow.ts
  * ------------------------------------------------------------------------- */
-function StartForm({
+type GuideEntry =
+  | { kind: "bot"; lines: string[]; tips?: string[] }
+  | { kind: "me"; text: string };
+type GuidePhase = "menu" | "helpful" | "after" | "form" | "bye";
+
+function BotGuide({
   notice,
   onStarted,
 }: {
   notice: string | null;
   onStarted: (s: Saved) => void;
+}) {
+  const [log, setLog] = useState<GuideEntry[]>([{ kind: "bot", lines: BOT_GREETING }]);
+  const [phase, setPhase] = useState<GuidePhase>("menu");
+  const [topic, setTopic] = useState<BotTopic | null>(null);
+  const [tipsTried, setTipsTried] = useState(false);
+  const bottom = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [log.length, phase]);
+
+  const say = (...entries: GuideEntry[]) => setLog((l) => [...l, ...entries]);
+
+  const choose = (t: BotTopic) => {
+    setTopic(t);
+    if (t.tips?.length) {
+      say(
+        { kind: "me", text: t.label },
+        { kind: "bot", lines: [t.intro ?? ""], tips: t.tips },
+        { kind: "bot", lines: [BOT_HELPFUL_QUESTION] },
+      );
+      setPhase("helpful");
+    } else {
+      say({ kind: "me", text: t.label }, { kind: "bot", lines: [BOT_HANDOVER_OTHER] });
+      setTipsTried(false);
+      setPhase("form");
+    }
+  };
+
+  const options: [string, () => void][] =
+    phase === "menu"
+      ? BOT_TOPICS.map((t) => [t.label, () => choose(t)])
+      : phase === "helpful"
+        ? [
+            ["Yes", () => {
+              say({ kind: "me", text: "Yes" }, { kind: "bot", lines: [BOT_GLAD] });
+              setPhase("after");
+            }],
+            ["No", () => {
+              say({ kind: "me", text: "No" }, { kind: "bot", lines: [BOT_HANDOVER_NOT_HELPFUL] });
+              setTipsTried(true);
+              setPhase("form");
+            }],
+          ]
+        : phase === "after"
+          ? [
+              ["Back to main menu", () => {
+                say({ kind: "me", text: "Back to main menu" }, { kind: "bot", lines: [BOT_GREETING[1]] });
+                setPhase("menu");
+              }],
+              ["Chat with Customer Service", () => {
+                say({ kind: "me", text: "Chat with Customer Service" }, { kind: "bot", lines: [BOT_HANDOVER_OTHER] });
+                setTipsTried(false);
+                setPhase("form");
+              }],
+              ["No, that's all", () => {
+                say({ kind: "me", text: "No, that's all" }, { kind: "bot", lines: [BOT_BYE] });
+                setPhase("bye");
+              }],
+            ]
+          : phase === "bye"
+            ? [["Start again", () => {
+                setLog([{ kind: "bot", lines: BOT_GREETING }]);
+                setTopic(null);
+                setPhase("menu");
+              }]]
+            : [];
+
+  return (
+    <div className="flex-1 space-y-3 overflow-y-auto bg-gradient-to-b from-slate-50 to-white px-4 py-4">
+      {notice && (
+        <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800 ring-1 ring-amber-200">
+          {notice}
+        </p>
+      )}
+      {log.map((e, i) =>
+        e.kind === "me" ? (
+          <div key={i} className="flex justify-end">
+            <p className="from-brand-600 max-w-[85%] rounded-2xl rounded-br-md bg-gradient-to-br to-indigo-600 px-3.5 py-2 text-sm text-white shadow-sm">
+              {e.text}
+            </p>
+          </div>
+        ) : (
+          <div key={i} className="flex items-end gap-2">
+            <LogoMark className="mb-0.5 size-7" />
+            <div className="max-w-[85%] space-y-1.5 rounded-2xl rounded-bl-md bg-white px-3.5 py-2.5 text-sm text-slate-800 shadow-sm ring-1 ring-slate-200">
+              {e.lines.filter(Boolean).map((l) => (
+                <p key={l}>{l}</p>
+              ))}
+              {e.tips && (
+                <ul className="space-y-1.5 pt-0.5">
+                  {e.tips.map((tip) => (
+                    <li key={tip} className="flex gap-2">
+                      <span aria-hidden="true">✅</span>
+                      <span>{tip}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        ),
+      )}
+
+      {options.length > 0 && (
+        <div className="flex flex-wrap justify-end gap-2 pl-9" role="group" aria-label="Choose an option">
+          {options.map(([label, act]) => (
+            <button
+              key={label}
+              type="button"
+              onClick={act}
+              className="rounded-full border-2 border-blue-200 bg-white px-3.5 py-1.5 text-sm font-semibold text-blue-700 shadow-sm transition hover:border-blue-500 hover:bg-blue-50"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {phase === "form" && (
+        <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+          <StartForm
+            compact
+            notice={null}
+            topic={topic?.label}
+            tipsTried={tipsTried}
+            onStarted={onStarted}
+          />
+        </div>
+      )}
+      <div ref={bottom} />
+    </div>
+  );
+}
+
+/* ----------------------------------------------------------------------------
+ * Step 1: member details + issue
+ * ------------------------------------------------------------------------- */
+function StartForm({
+  notice,
+  onStarted,
+  topic,
+  tipsTried,
+  compact = false,
+}: {
+  notice: string | null;
+  onStarted: (s: Saved) => void;
+  topic?: string;
+  tipsTried?: boolean;
+  compact?: boolean;
 }) {
   const [files, setFiles] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -214,6 +380,8 @@ function StartForm({
             card: fd.get("card"),
             email: fd.get("email"),
             description: fd.get("description"),
+            topic,
+            tipsTried,
             website: fd.get("website") || undefined,
           }),
         },
@@ -237,14 +405,24 @@ function StartForm({
     "block w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-ink placeholder:text-slate-400 focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-100 focus:outline-none";
 
   return (
-    <form onSubmit={submit} className="flex-1 space-y-3.5 overflow-y-auto px-5 py-5">
-      <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-violet-50 p-4 text-sm text-slate-700">
-        <p className="font-semibold text-slate-900">Hi there 👋</p>
-        <p className="mt-1">
-          Tell us a little about yourself and the issue. A ticket is created
-          straight away and our Customer Service team will reply right here.
+    <form
+      onSubmit={submit}
+      className={compact ? "space-y-3.5" : "flex-1 space-y-3.5 overflow-y-auto px-5 py-5"}
+    >
+      {!compact && (
+        <div className="rounded-2xl bg-gradient-to-br from-blue-50 to-violet-50 p-4 text-sm text-slate-700">
+          <p className="font-semibold text-slate-900">Hi there 👋</p>
+          <p className="mt-1">
+            Tell us a little about yourself and the issue. A ticket is created
+            straight away and our Customer Service team will reply right here.
+          </p>
+        </div>
+      )}
+      {topic && (
+        <p className="inline-flex rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700 ring-1 ring-violet-200">
+          Topic: {topic}
         </p>
-      </div>
+      )}
 
       {notice && (
         <p className="rounded-xl bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800 ring-1 ring-amber-200">
